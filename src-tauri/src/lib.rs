@@ -1,11 +1,22 @@
 pub mod commands;
+pub mod error;
+pub mod workspace;
 
 use commands::shell::get_shell_info;
+use commands::workspace::{refresh_workspace, scan_workspace, select_workspace};
+use workspace::models::WorkspaceState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![get_shell_info])
+        .plugin(tauri_plugin_dialog::init())
+        .manage(WorkspaceState::default())
+        .invoke_handler(tauri::generate_handler![
+            get_shell_info,
+            select_workspace,
+            scan_workspace,
+            refresh_workspace
+        ])
         .run(tauri::generate_context!())
         .expect("error while running praesidium application");
 }
