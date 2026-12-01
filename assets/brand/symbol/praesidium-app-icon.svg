@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Praesidium app icon</title>
+  <rect x="0" y="0" width="256" height="256" rx="56" fill="#121214"/>
+  <path fill="#26262a" fill-rule="evenodd" d="M56 0 H200 A56 56 0 0 1 256 56 V200 A56 56 0 0 1 200 256 H56 A56 56 0 0 1 0 200 V56 A56 56 0 0 1 56 0 Z M56 6 H200 A50 50 0 0 1 250 56 V200 A50 50 0 0 1 200 250 H56 A50 50 0 0 1 6 200 V56 A50 50 0 0 1 56 6 Z"/>
+  <g id="symbol" transform="translate(48.64 46.64) scale(0.62)">
+    <path fill="#ececf0" d="M41.5 21.5 H178 L214.5 58 V130 L178 166.5 H115.5 V123.5 H151 L171.5 103 V85 L151 64.5 H90.5 V214 L70 234.5 H41.5 Z"/>
+  </g>
+</svg>

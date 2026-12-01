@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Praesidium — Wikilink Keep</title>
+  <g id="symbol" fill="#111111">
+    <path d="M111 24 H60 L24 60 V196 L60 232 H111 V194 H78 L62 178 V78 L78 62 H111 Z"/>
+    <path d="M145 24 H196 L232 60 V196 L196 232 H145 V194 H178 L194 178 V78 L178 62 H145 Z"/>
+    <circle cx="100" cy="100" r="25"/>
+    <circle cx="156" cy="156" r="21"/>
+    <path d="M92.22 107.78 L107.78 92.22 L163.78 148.22 L148.22 163.78 Z"/>
+  </g>
+</svg>

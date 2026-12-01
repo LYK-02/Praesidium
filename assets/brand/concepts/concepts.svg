@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="984" viewBox="0 0 1600 984"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="984" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">Praesidium — logo concepts</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Concepts for review — pick a direction (or tell me what you like in each).</text><rect x="60" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title id="c0-title">Praesidium — Bastion P</title>
+  <g id="c0-symbol">
+    <path fill="#111111" d="M40 20 H178 L216 58 V130 L178 168 H114 V122 H151 L170 103 V85 L151 66 H92 V214 L70 236 H40 Z"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 945 256" x="90" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <title id="l0-title">Praesidium — Bastion P lockup</title>
+  <g id="l0-symbol" transform="translate(24 34) scale(0.72)">
+    <path fill="#111111" d="M40 20 H178 L216 58 V130 L178 168 H114 V122 H151 L170 103 V85 L151 66 H92 V214 L70 236 H40 Z"/>
+  </g>
+  <g id="l0-wordmark" fill="#111111">
+    <path d="M256 80 H286 A28 28 0 0 1 286 136 H272 V176 H256 Z M272 94 V122 H286 A14 14 0 0 0 286 94 Z"/>
+    <path d="M328 80 H358 A27 27 0 0 1 362 133 L386.83 176 H369.25 L345 134 H344 V176 H328 Z M344 94 V120 H358 A13 13 0 0 0 358 94 Z"/>
+    <path d="M420.55 80 H436.55 L462.27 176 H445.27 L439.38 154 H417.72 L411.83 176 H394.83 Z M417.56 140 H439.54 L428.55 99 Z"/>
+    <path d="M477.27 80 H527.27 V94 H493.27 V121 H521.27 V135 H493.27 V162 H527.27 V176 H477.27 Z"/>
+    <path d="M594.27 100 C592.27 85 582.27 78 570.27 78 C555.27 78 545.27 89 545.27 103 C545.27 117 553.27 124 567.27 130 C578.27 135 582.27 139 582.27 149 C582.27 159 577.27 163 569.27 163 C561.27 163 557.27 158 556.27 151 H542.27 C543.27 168 553.27 178 569.27 178 C586.27 178 596.27 166 596.27 149 C596.27 134 587.27 126 574.27 120 C564.27 116 560.27 112 560.27 103 C560.27 95 564.27 91 570.27 91 C576.27 91 579.27 95 580.27 102 L594.27 100 Z"/>
+    <path d="M612.27 80 H628.27 V176 H612.27 Z"/>
+    <path d="M644.27 80 H660.27 A48 48 0 0 1 660.27 176 H644.27 Z M660.27 94 V162 H660.27 A34 34 0 0 0 660.27 94 Z"/>
+    <path d="M724.27 80 H740.27 V176 H724.27 Z"/>
+    <path d="M756.27 80 H772.27 V148 A14 14 0 0 0 800.27 148 V80 H816.27 V148 A30 30 0 0 1 756.27 148 Z"/>
+    <path d="M832.27 80 H850.27 L869.56 152 H870.98 L890.27 80 H908.27 V176 H893.27 V118 L877.73 176 H862.81 L847.27 118 V176 H832.27 Z"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="90" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title id="s064-title">Praesidium — Bastion P</title>
+  <g id="s064-symbol">
+    <path fill="#111111" d="M40 20 H178 L216 58 V130 L178 168 H114 V122 H151 L170 103 V85 L151 66 H92 V214 L70 236 H40 Z"/>
+  </g>
+</svg>
+</g><text x="122" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="180" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title id="s032-title">Praesidium — Bastion P</title>
+  <g id="s032-symbol">
+    <path fill="#111111" d="M40 20 H178 L216 58 V130 L178 168 H114 V122 H151 L170 103 V85 L151 66 H92 V214 L70 236 H40 Z"/>
+  </g>
+</svg>
+</g><text x="196" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="238" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title id="s016-title">Praesidium — Bastion P</title>
+  <g id="s016-symbol">
+    <path fill="#111111" d="M40 20 H178 L216 58 V130 L178 168 H114 V122 H151 L170 103 V85 L151 66 H92 V214 L70 236 H40 Z"/>
+  </g>
+</svg>
+</g><text x="246" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · Bastion P</text><text x="90.0" y="808" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="90.0" y="842" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Architectural chamfered P with a 45-deg</text><text x="90.0" y="868" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">portal opening.</text><rect x="562.667" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title id="c1-title">Praesidium — Wikilink Keep</title>
+  <g id="c1-symbol" fill="#111111">
+    <path d="M111 24 H60 L24 60 V196 L60 232 H111 V194 H78 L62 178 V78 L78 62 H111 Z"/>
+    <path d="M145 24 H196 L232 60 V196 L196 232 H145 V194 H178 L194 178 V78 L178 62 H145 Z"/>
+    <circle cx="100" cy="100" r="25"/>
+    <circle cx="156" cy="156" r="21"/>
+    <path d="M92.22 107.78 L107.78 92.22 L163.78 148.22 L148.22 163.78 Z"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 945 256" x="592.667" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <title id="l1-title">Praesidium — Wikilink Keep lockup</title>
+  <g id="l1-symbol" transform="translate(24 34) scale(0.72)" fill="#111111">
+    <path d="M111 24 H60 L24 60 V196 L60 232 H111 V194 H78 L62 178 V78 L78 62 H111 Z"/>
+    <path d="M145 24 H196 L232 60 V196 L196 232 H145 V194 H178 L194 178 V78 L178 62 H145 Z"/>
+    <circle cx="100" cy="100" r="25"/>
+    <circle cx="156" cy="156" r="21"/>
+    <path d="M92.22 107.78 L107.78 92.22 L163.78 148.22 L148.22 163.78 Z"/>
+  </g>
+  <g id="l1-wordmark" fill="#111111">
+    <path d="M256 80 H286 A28 28 0 0 1 286 136 H272 V176 H256 Z M272 94 V122 H286 A14 14 0 0 0 286 94 Z"/>
+    <path d="M328 80 H358 A27 27 0 0 1 362 133 L386.83 176 H369.25 L345 134 H344 V176 H328 Z M344 94 V120 H358 A13 13 0 0 0 358 94 Z"/>
+    <path d="M420.55 80 H436.55 L462.27 176 H445.27 L439.38 154 H417.72 L411.83 176 H394.83 Z M417.56 140 H439.54 L428.55 99 Z"/>
+    <path d="M477.27 80 H527.27 V94 H493.27 V121 H521.27 V135 H493.27 V162 H527.27 V176 H477.27 Z"/>
+    <path d="M594.27 100 C592.27 85 582.27 78 570.27 78 C555.27 78 545.27 89 545.27 103 C545.27 117 553.27 124 567.27 130 C578.27 135 582.27 139 582.27 149 C582.27 159 577.27 163 569.27 163 C561.27 163 557.27 158 556.27 151 H542.27 C543.27 168 553.27 178 569.27 178 C586.27 178 596.27 166 596.27 149 C596.27 134 587.27 126 574.27 120 C564.27 116 560.27 112 560.27 103 C560.27 95 564.27 91 570.27 91 C576.27 91 579.27 95 580.27 102 L594.27 100 Z"/>
+    <path d="M612.27 80 H628.27 V176 H612.27 Z"/>
+    <path d="M644.27 80 H660.27 A48 48 0 0 1 660.27 176 H644.27 Z M660.27 94 V162 H660.27 A34 34 0 0 0 660.27 94 Z"/>
+    <path d="M724.27 80 H740.27 V176 H724.27 Z"/>
+    <path d="M756.27 80 H772.27 V148 A14 14 0 0 0 800.27 148 V80 H816.27 V148 A30 30 0 0 1 756.27 148 Z"/>
+    <path d="M832.27 80 H850.27 L869.56 152 H870.98 L890.27 80 H908.27 V176 H893.27 V118 L877.73 176 H862.81 L847.27 118 V176 H832.27 Z"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="592.667" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title id="s164-title">Praesidium — Wikilink Keep</title>
+  <g id="s164-symbol" fill="#111111">
+    <path d="M111 24 H60 L24 60 V196 L60 232 H111 V194 H78 L62 178 V78 L78 62 H111 Z"/>
+    <path d="M145 24 H196 L232 60 V196 L196 232 H145 V194 H178 L194 178 V78 L178 62 H145 Z"/>
+    <circle cx="100" cy="100" r="25"/>
+    <circle cx="156" cy="156" r="21"/>
+    <path d="M92.22 107.78 L107.78 92.22 L163.78 148.22 L148.22 163.78 Z"/>
+  </g>
+</svg>
+</g><text x="624.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="682.667" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title id="s132-title">Praesidium — Wikilink Keep</title>
+  <g id="s132-symbol" fill="#111111">
+    <path d="M111 24 H60 L24 60 V196 L60 232 H111 V194 H78 L62 178 V78 L78 62 H111 Z"/>
+    <path d="M145 24 H196 L232 60 V196 L196 232 H145 V194 H178 L194 178 V78 L178 62 H145 Z"/>
+    <circle cx="100" cy="100" r="25"/>
+    <circle cx="156" cy="156" r="21"/>
+    <path d="M92.22 107.78 L107.78 92.22 L163.78 148.22 L148.22 163.78 Z"/>
+  </g>
+</svg>
+</g><text x="698.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="740.667" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title id="s116-title">Praesidium — Wikilink Keep</title>
+  <g id="s116-symbol" fill="#111111">
+    <path d="M111 24 H60 L24 60 V196 L60 232 H111 V194 H78 L62 178 V78 L78 62 H111 Z"/>
+    <path d="M145 24 H196 L232 60 V196 L196 232 H145 V194 H178 L194 178 V78 L178 62 H145 Z"/>
+    <circle cx="100" cy="100" r="25"/>
+    <circle cx="156" cy="156" r="21"/>
+    <path d="M92.22 107.78 L107.78 92.22 L163.78 148.22 L148.22 163.78 Z"/>
+  </g>
+</svg>
+</g><text x="748.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · Wikilink Keep</text><text x="592.6666666666667" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Interlocking bastion brackets framing</text><text x="592.6666666666667" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">linked root-to-note nodes.</text><rect x="1065.33" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title id="c2-title">Praesidium — Keystone Folio</title>
+  <g id="c2-symbol">
+    <path fill="#111111" fill-rule="evenodd" d="M28 20 H176 L228 72 V140 L128 240 L28 140 Z M151.65 94.10 L175.13 117.57 A21 21 0 1 1 159.57 133.13 L136.10 109.65 A25 25 0 0 1 119.90 109.65 L96.43 133.13 A21 21 0 1 1 80.87 117.57 L104.35 94.10 A25 25 0 1 1 151.65 94.10 Z"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 945 256" x="1095.33" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <title id="l2-title">Praesidium — Keystone Folio lockup</title>
+  <g id="l2-symbol" transform="translate(24 34) scale(0.72)">
+    <path fill="#111111" fill-rule="evenodd" d="M28 20 H176 L228 72 V140 L128 240 L28 140 Z M151.65 94.10 L175.13 117.57 A21 21 0 1 1 159.57 133.13 L136.10 109.65 A25 25 0 0 1 119.90 109.65 L96.43 133.13 A21 21 0 1 1 80.87 117.57 L104.35 94.10 A25 25 0 1 1 151.65 94.10 Z"/>
+  </g>
+  <g id="l2-wordmark" fill="#111111">
+    <path d="M256 80 H286 A28 28 0 0 1 286 136 H272 V176 H256 Z M272 94 V122 H286 A14 14 0 0 0 286 94 Z"/>
+    <path d="M328 80 H358 A27 27 0 0 1 362 133 L386.83 176 H369.25 L345 134 H344 V176 H328 Z M344 94 V120 H358 A13 13 0 0 0 358 94 Z"/>
+    <path d="M420.55 80 H436.55 L462.27 176 H445.27 L439.38 154 H417.72 L411.83 176 H394.83 Z M417.56 140 H439.54 L428.55 99 Z"/>
+    <path d="M477.27 80 H527.27 V94 H493.27 V121 H521.27 V135 H493.27 V162 H527.27 V176 H477.27 Z"/>
+    <path d="M594.27 100 C592.27 85 582.27 78 570.27 78 C555.27 78 545.27 89 545.27 103 C545.27 117 553.27 124 567.27 130 C578.27 135 582.27 139 582.27 149 C582.27 159 577.27 163 569.27 163 C561.27 163 557.27 158 556.27 151 H542.27 C543.27 168 553.27 178 569.27 178 C586.27 178 596.27 166 596.27 149 C596.27 134 587.27 126 574.27 120 C564.27 116 560.27 112 560.27 103 C560.27 95 564.27 91 570.27 91 C576.27 91 579.27 95 580.27 102 L594.27 100 Z"/>
+    <path d="M612.27 80 H628.27 V176 H612.27 Z"/>
+    <path d="M644.27 80 H660.27 A48 48 0 0 1 660.27 176 H644.27 Z M660.27 94 V162 H660.27 A34 34 0 0 0 660.27 94 Z"/>
+    <path d="M724.27 80 H740.27 V176 H724.27 Z"/>
+    <path d="M756.27 80 H772.27 V148 A14 14 0 0 0 800.27 148 V80 H816.27 V148 A30 30 0 0 1 756.27 148 Z"/>
+    <path d="M832.27 80 H850.27 L869.56 152 H870.98 L890.27 80 H908.27 V176 H893.27 V118 L877.73 176 H862.81 L847.27 118 V176 H832.27 Z"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="1095.33" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title id="s264-title">Praesidium — Keystone Folio</title>
+  <g id="s264-symbol">
+    <path fill="#111111" fill-rule="evenodd" d="M28 20 H176 L228 72 V140 L128 240 L28 140 Z M151.65 94.10 L175.13 117.57 A21 21 0 1 1 159.57 133.13 L136.10 109.65 A25 25 0 0 1 119.90 109.65 L96.43 133.13 A21 21 0 1 1 80.87 117.57 L104.35 94.10 A25 25 0 1 1 151.65 94.10 Z"/>
+  </g>
+</svg>
+</g><text x="1127.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="1185.33" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title id="s232-title">Praesidium — Keystone Folio</title>
+  <g id="s232-symbol">
+    <path fill="#111111" fill-rule="evenodd" d="M28 20 H176 L228 72 V140 L128 240 L28 140 Z M151.65 94.10 L175.13 117.57 A21 21 0 1 1 159.57 133.13 L136.10 109.65 A25 25 0 0 1 119.90 109.65 L96.43 133.13 A21 21 0 1 1 80.87 117.57 L104.35 94.10 A25 25 0 1 1 151.65 94.10 Z"/>
+  </g>
+</svg>
+</g><text x="1201.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="1243.33" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title id="s216-title">Praesidium — Keystone Folio</title>
+  <g id="s216-symbol">
+    <path fill="#111111" fill-rule="evenodd" d="M28 20 H176 L228 72 V140 L128 240 L28 140 Z M151.65 94.10 L175.13 117.57 A21 21 0 1 1 159.57 133.13 L136.10 109.65 A25 25 0 0 1 119.90 109.65 L96.43 133.13 A21 21 0 1 1 80.87 117.57 L104.35 94.10 A25 25 0 1 1 151.65 94.10 Z"/>
+  </g>
+</svg>
+</g><text x="1251.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · Keystone Folio</text><text x="1095.3333333333335" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Chamfered folio crest with a three-node</text><text x="1095.3333333333335" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">graph triad cutout.</text></svg>

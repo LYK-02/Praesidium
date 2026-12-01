@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-labelledby="title">
+  <title id="title">Subject and brainstorm board</title>
+  <path fill="currentColor" fill-rule="evenodd" d="M3 4 H17 L21 8 V20 H3 Z M5.5 6.5 V17.5 H18.5 V9 L16 6.5 Z"/>
+  <rect x="7" y="9" width="2" height="6" fill="currentColor"/>
+  <rect x="10" y="9" width="2" height="4.5" fill="currentColor"/>
+  <rect x="13" y="9" width="2" height="6" fill="currentColor"/>
+  <rect x="16" y="9" width="1.5" height="3.5" fill="currentColor"/>
+</svg>
