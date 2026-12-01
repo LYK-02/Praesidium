@@ -13,10 +13,10 @@ Documentation status is complete; implementation status is not implied. Update c
 - [x] Verify Linux launch.
 
 ## Phase 1 — Workspace graph
-- [ ] Folder picker and path validation.
-- [ ] Safe scan and warnings.
-- [ ] Graph model and sidebar.
-- [ ] Empty, nested, unreadable, duplicate-label fixtures.
+- [x] Folder picker and path validation.
+- [x] Safe scan and warnings.
+- [x] Graph model and sidebar.
+- [x] Empty, nested, unreadable, duplicate-label fixtures.
 
 ## Phase 2 — Notes
 - [ ] Read command and CodeMirror.

@@ -2,6 +2,15 @@
 
 This file tracks project/documentation changes, not proof of shipped application features.
 
+## Unreleased — Phase 1: Workspace scan & static knowledge graph
+### Added
+- Added Rust workspace path validation and containment (`src-tauri/src/workspace/path_safety.rs`) rejecting missing/non-directory roots, `..` traversal, null bytes, absolute paths, and symlink traversal (`PATH_OUTSIDE_WORKSPACE`).
+- Implemented iterative, non-destructive workspace scanner (`src-tauri/src/workspace/scanner.rs`) skipping symlinks (`SYMLINK_SKIPPED`), dot-hidden entries, and `node_modules`/`target`, surfacing unreadable child directories (`CHILD_ACCESS_DENIED`), bounding depth (`MAX_SCAN_DEPTH = 32`), and flagging duplicate note titles with unique path IDs.
+- Exposed native folder picker and off-thread scan Tauri commands (`select_workspace`, `scan_workspace`, `refresh_workspace`) using `tauri-plugin-dialog` (`2.9.0`) without granting broad webview filesystem permissions.
+- Added Zustand stores (`src/state/{workspace,graph,ui}Store.ts`), settled `d3-force` static layout (`src/features/graph/graphLayout.ts`), PixiJS v8 renderer with accessible SVG fallback (`src/features/graph/GraphCanvas.tsx`), and synchronized `SidebarTree` + `Context Inspector` in `src/components/WorkspaceShell.tsx`.
+- Added fixture workspaces (`tests/fixtures/{empty,nested,duplicate-labels}`) and tests (`src-tauri/tests/fixture_scan.rs`, `tests/unit/WorkspaceGraph.test.tsx`).
+- Updated `TASK_TRACKER.md` (`Phase 1 — Workspace graph` checked), `DECISIONS.md` (`D-013`, `D-014`), `DEPENDENCIES.md`, and `ENVIRONMENT.md`.
+
 ## Unreleased — Phase 7 Brand Kit, Foundation & Phase 0 Desktop Shell
 ### Added
 - Delivered the approved **Concept A (Bastion P)** Phase 7 identity kit under `assets/brand/` (`symbol/`, `lockups/`, `elements/`, `icons/`, and `BRAND_GUIDELINES.md`) using `DESIGN_SYSTEM.md` tokens (`#0a0a0b`, `#121214`, `#26262a`, `#ececf0`, `#9db4ff`) and irradiation-thinned dark-mode variants.

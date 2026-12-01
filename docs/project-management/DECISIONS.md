@@ -16,6 +16,8 @@ Record each new decision with context, options, choice, consequences, date, and 
 | D-010 | No fixed development deadline | Accepted | Build in verified increments |
 | D-011 | Visual identity: Bastion P mark and asset kit in `assets/brand/` | Accepted | Aligned with `DESIGN_SYSTEM.md` (`#0a0a0b`–`#ececf0`, `#9db4ff`), `src-tauri/icons/`, and `src/components/BrandMark.tsx` |
 | D-012 | Phase 0 shell baseline: Tauri v2 (`2.13.0`), React 19, TypeScript `5.9.3`, Vite 8 with `core:default` capabilities and strict offline CSP | Accepted | Verified on Arch Linux `x86_64` Wayland; zero remote fonts or network requests |
+| D-013 | Workspace scan policy: skip symlinks (`SYMLINK_SKIPPED`), skip dot-entries and `node_modules`/`target`, cap depth at `32`, classify depth `0/1/2+` as `root/semester/subject`, preserve duplicate note titles with unique path IDs | Accepted | Enforces `E-04`, `E-05`, `E-06`, `E-08` without modifying user files |
+| D-014 | Phase 1 graph rendering: Zustand stores (`workspace`, `graph`, `ui`), settled `d3-force` static layout, and PixiJS v8 canvas with accessible SVG fallback (`E-29`) | Accepted | Separates model/layout/renderer cleanly; no perpetual ticker loop |
 
 ## Open decisions
 - Supported Linux distributions/architectures.

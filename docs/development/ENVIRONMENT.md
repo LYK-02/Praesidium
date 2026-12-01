@@ -39,8 +39,8 @@
 - [x] Desktop window binary launches (`./src-tauri/target/release/praesidium` verified on Wayland).
 - [x] Rust tests pass (`cargo test`).
 - [x] Type check/lint pass (`tsc --noEmit`, `eslint .`, `cargo clippy`).
-- [ ] Fixture workspace available (Phase 1).
-- [ ] Core workflows work offline (Phase 0 shell verified offline; workspace/notes/board workflows follow in Phases 1–5).
+- [x] Fixture workspace available (`tests/fixtures/{empty,nested,duplicate-labels}` plus dynamic unreadable/symlink tests).
+- [ ] Core workflows work offline (Phase 0 shell and Phase 1 scan/graph verified offline; notes/board workflows follow in Phases 2–5).
 
 ## Troubleshooting
 Check WebView/runtime, system libraries, Rust target, Node version, filesystem permissions, Wayland/X11 rendering, watcher limits, and AppImage/`.deb` packaging tools (`appimagetool`, `dpkg-deb`, `patchelf`) when preparing Phase 9 bundles.
