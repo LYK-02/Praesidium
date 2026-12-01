@@ -1,0 +1,41 @@
+# Changelog
+
+This file tracks project/documentation changes, not proof of shipped application features.
+
+## Unreleased — Phase 7 Brand Kit, Foundation & Phase 0 Desktop Shell
+### Added
+- Delivered the approved **Concept A (Bastion P)** Phase 7 identity kit under `assets/brand/` (`symbol/`, `lockups/`, `elements/`, `icons/`, and `BRAND_GUIDELINES.md`) using `DESIGN_SYSTEM.md` tokens (`#0a0a0b`, `#121214`, `#26262a`, `#ececf0`, `#9db4ff`) and irradiation-thinned dark-mode variants.
+- Scaffolded the Phase 0 Tauri v2 (`2.13.0`) + React `19.3.1` + TypeScript `5.9.3` + Vite `8.4.0` desktop shell (`src/`, `src-tauri/`, `tests/unit/`, `index.html`, `public/`), wired `src-tauri/icons/` from the Bastion P icon renders, enforced least-privilege `core:default` capabilities and offline CSP, and implemented the narrow typed `get_shell_info` command + `WorkspaceShell` three-region layout with `DESIGN_SYSTEM.md` tokens and reduced-motion support.
+- Established and verified formatting, linting, type-checking, unit testing (`5` Vitest tests, `2` Cargo tests), standalone offline Tauri release build (`src-tauri/target/release/praesidium`), and Linux Wayland startup smoke launch.
+- Updated `TASK_TRACKER.md` (`Foundation` and `Phase 0 — Shell` checked), `docs/development/ENVIRONMENT.md`, `docs/development/DEPENDENCIES.md`, and `docs/project-management/DECISIONS.md` (`D-011`, `D-012`).
+
+## Unreleased — Logo design skill & Phase 1–6 concept checkpoint
+### Added
+- Installed `logo-design` skill (`kaankiziltug/logo-design-skill`, commit `e9eaddc`, MIT license) under `.agents/skills/logo-design/` and integrated it into `.agents/rules/skill-orchestrator.md` and `.agents/skills/skill-orchestrator/SKILL.md` (`34/34` skills covered).
+- Generated and audited three Praesidium Phase 4–6 SVG symbol concepts (`Bastion P`, `Wikilink Keep`, `Keystone Folio`), pure-path outlined `PRAESIDIUM` lockups, and greyscale overview sheet in `assets/brand/concepts/` awaiting user direction choice before Phase 7 app-icon/element generation.
+
+## Unreleased — Agent skills, rules, and task memory setup
+### Added
+- Installed 33 agent skills under `.agents/skills/` (including `gravitas`, `unslop`, `find-docs`, `context7-cli`, `context7-mcp`, `skill-orchestrator`, and 27 domain engineering/security/testing skills).
+- Added three `trigger: always_on` workspace rules: `.agents/rules/gravitas.md`, `.agents/rules/skill-orchestrator.md`, and `.agents/rules/memory.md`.
+- Tailored `.agents/skills/skill-orchestrator/SKILL.md` to Praesidium's `TASK_TRACKER.md` phases and local-first non-AI boundaries (`D-002`–`D-009`).
+- Created root `MEMORY.md` for newest-first development task memory and cross-referenced `.agents/rules/` and `MEMORY.md` in `AGENTS.md`.
+
+## Unreleased — Documentation baseline
+### Added
+- 47-file project documentation system.
+- Product foundation, architecture, filesystem contracts, and Tauri command proposal.
+- Grey/black design system and UI/UX specification.
+- Feature rationale, state management, and validation rules.
+- Agent instructions and phased implementation plan.
+- Application-state persistence and privacy rules.
+- Quality, security, testing, deployment, backup, and delivery guidance.
+
+### Decisions
+- Praesidium is a local-first Linux desktop app.
+- Markdown and per-subject `brainstorm.json` are canonical workspace data.
+- AI, cloud, accounts, authentication, and in-app Git sync are excluded.
+- No fixed development deadline.
+
+### Note
+All requirements must be checked against the actual repository before implementation claims are made.

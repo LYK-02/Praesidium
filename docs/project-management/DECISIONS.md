@@ -1,0 +1,28 @@
+# Product and Architecture Decisions
+
+Record each new decision with context, options, choice, consequences, date, and status. Decisions below reflect the project definition as of 2026-12-01; implementation verification is pending.
+
+| ID | Decision | Status | Consequence |
+|---|---|---|---|
+| D-001 | Product name is Praesidium | Accepted | Use consistently |
+| D-002 | Local-first Linux desktop using Tauri/Rust | Accepted | Native filesystem boundary |
+| D-003 | Markdown files are canonical notes | Accepted | No note database |
+| D-004 | Root → Semester → Subject → Notes | Accepted | Display hierarchy without forced renaming |
+| D-005 | Per-subject `brainstorm.json` | Accepted | Versioned JSON validation/recovery |
+| D-006 | Grey/black visual direction | Accepted | Follow DESIGN_SYSTEM.md |
+| D-007 | AI features excluded | Accepted | No model SDK or network dependency |
+| D-008 | Git/GitHub sync excluded from app | Accepted | No in-app Git integration |
+| D-009 | No accounts/authentication | Accepted | Single local user |
+| D-010 | No fixed development deadline | Accepted | Build in verified increments |
+| D-011 | Visual identity: Bastion P mark and asset kit in `assets/brand/` | Accepted | Aligned with `DESIGN_SYSTEM.md` (`#0a0a0b`–`#ececf0`, `#9db4ff`), `src-tauri/icons/`, and `src/components/BrandMark.tsx` |
+| D-012 | Phase 0 shell baseline: Tauri v2 (`2.13.0`), React 19, TypeScript `5.9.3`, Vite 8 with `core:default` capabilities and strict offline CSP | Accepted | Verified on Arch Linux `x86_64` Wayland; zero remote fonts or network requests |
+
+## Open decisions
+- Supported Linux distributions/architectures.
+- Exact Tauri/Rust/Node versions.
+- Symlink and hidden-folder policy.
+- Markdown extensions/frontmatter.
+- Duplicate wikilink resolution UX.
+- Post-promotion card behaviour.
+- Subject export inclusion rules.
+- Large-workspace performance thresholds.
