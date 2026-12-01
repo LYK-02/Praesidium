@@ -1,0 +1,62 @@
+import { create } from "zustand";
+import type { GraphNode } from "../features/workspace/types";
+
+interface UiStoreState {
+  sidebarOpen: boolean;
+  contextOpen: boolean;
+  expandedIds: Record<string, boolean>;
+  warningsDismissed: boolean;
+  toggleSidebar: () => void;
+  toggleContext: () => void;
+  toggleExpanded: (nodeId: string) => void;
+  seedExpandedDefaults: (nodes: GraphNode[]) => void;
+  expandAncestors: (nodeId: string, nodes: GraphNode[]) => void;
+  dismissWarnings: () => void;
+  resetWarningsDismissed: () => void;
+}
+
+export const useUiStore = create<UiStoreState>((set) => ({
+  sidebarOpen: true,
+  contextOpen: true,
+  expandedIds: { root: true },
+  warningsDismissed: false,
+
+  toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+
+  toggleContext: () => set((state) => ({ contextOpen: !state.contextOpen })),
+
+  toggleExpanded: (nodeId) =>
+    set((state) => ({
+      expandedIds: {
+        ...state.expandedIds,
+        [nodeId]: !(state.expandedIds[nodeId] ?? false),
+      },
+    })),
+
+  seedExpandedDefaults: (nodes) =>
+    set(() => {
+      const next: Record<string, boolean> = { root: true };
+      for (const node of nodes) {
+        if (node.type === "semester" || node.type === "subject") {
+          next[node.id] = true;
+        }
+      }
+      return { expandedIds: next, warningsDismissed: false };
+    }),
+
+  expandAncestors: (nodeId, nodes) =>
+    set((state) => {
+      const byId = new Map(nodes.map((n) => [n.id, n]));
+      const next = { ...state.expandedIds };
+      let current = byId.get(nodeId);
+      while (current?.parentId) {
+        next[current.parentId] = true;
+        current = byId.get(current.parentId);
+      }
+      return { expandedIds: next };
+    }),
+
+  dismissWarnings: () => set({ warningsDismissed: true }),
+
+  resetWarningsDismissed: () => set({ warningsDismissed: false }),
+}));

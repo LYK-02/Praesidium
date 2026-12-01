@@ -7,6 +7,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
+import { useGraphStore } from "../../src/state/graphStore";
+import { useUiStore } from "../../src/state/uiStore";
+import { useWorkspaceStore } from "../../src/state/workspaceStore";
 
 const invokeMock = vi.fn();
 
@@ -17,10 +20,18 @@ vi.mock("@tauri-apps/api/core", () => ({
 afterEach(() => {
   cleanup();
   invokeMock.mockReset();
+  useWorkspaceStore.getState().reset();
+  useGraphStore.getState().resetCamera();
+  useGraphStore.getState().selectNode(null);
+  useUiStore.setState({
+    sidebarOpen: true,
+    contextOpen: true,
+    warningsDismissed: false,
+  });
   delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
 });
 
-describe("WorkspaceShell Phase 0", () => {
+describe("WorkspaceShell", () => {
   it("renders three-region layout and falls back cleanly in browser preview mode", async () => {
     render(<App />);
 
@@ -65,7 +76,7 @@ describe("WorkspaceShell Phase 0", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("surfaces Phase 1 notice when Choose workspace is clicked without faking scan", async () => {
+  it("reports DESKTOP_RUNTIME_REQUIRED when Choose workspace is clicked outside Tauri", async () => {
     render(<App />);
 
     await waitFor(() => {
@@ -79,11 +90,9 @@ describe("WorkspaceShell Phase 0", () => {
       fireEvent.click(primaryButton);
     }
 
-    expect(
-      screen.getByText(
-        /Folder picker and safe workspace scanning are scheduled for Phase 1/i,
-      ),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("DESKTOP_RUNTIME_REQUIRED")).toBeInTheDocument();
+    });
   });
 
   it("queries typed Tauri get_shell_info command when Tauri runtime is present", async () => {
