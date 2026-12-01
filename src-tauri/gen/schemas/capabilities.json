@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Least-privilege desktop shell capabilities for Praesidium","local":true,"windows":["main"],"permissions":["core:default"]}}
