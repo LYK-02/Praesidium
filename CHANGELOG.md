@@ -2,6 +2,19 @@
 
 This file tracks project/documentation changes, not proof of shipped application features.
 
+## Unreleased — Phase 4: Wikilinks parser, resolver, typed graph edges & backlinks
+- **Rust wikilink parser & resolver (`c395e7c`)**:
+  - Added deterministic Markdown wikilink parser and resolver under `src-tauri/src/wikilinks/` (`[[target]]`, `|Alias`, `#Heading`, workspace-relative paths) skipping fenced code blocks, inline code spans, backslash escapes, and `![[embeds]]`.
+  - Integrated deduplicated `EdgeType::Wikilink` (`wl:source->target`) graph edge emission and indexed `wikilinks` metadata into workspace scans (`src-tauri/src/workspace/`), plus quiet graph/backlink refresh on external Markdown modifications (`src-tauri/src/watcher/service.rs`).
+  - Added wikilink resolution fixture workspace under `tests/fixtures/wikilinks/` and Rust integration tests in `src-tauri/tests/wikilinks_resolution.rs`.
+- **Frontend typed edges, preview navigation & Connections panel (`c4c918f`)**:
+  - Updated workspace types and store (`src/features/workspace/types.ts`, `src/state/workspaceStore.ts`) with wikilink items and silent refresh support.
+  - Updated graph layout and rendering (`src/features/graph/graphLayout.ts`, `src/features/graph/GraphCanvas.tsx`) with distinct dashed/accented styling for wikilink edges vs structural hierarchy edges.
+  - Added `src/features/wikilinks/ConnectionsPanel.tsx` and `src/features/wikilinks/wikilinkResolver.ts`, plus sanitized Markdown preview link routing, duplicate-target candidate picking, and missing-target handling in `src/features/notes/markdownPreview.ts`, `MarkdownPreview.tsx`, `NotePanel.tsx`, and `WorkspaceShell.tsx`.
+  - Added Vitest tests in `tests/unit/Wikilinks.test.tsx`.
+- **Governance & tracker**:
+  - Recorded `D-018` in `docs/project-management/DECISIONS.md` (and closed duplicate wikilink resolution UX open decision); checked off all Phase 4 items in `TASK_TRACKER.md`.
+
 ## Unreleased — Phase 3: Live filesystem watcher, debounce & external conflict detection
 ### Added
 - Installed `notify` (`8.2.0` / `8.2.2` locked, CC0-1.0) preserving MSRV `1.77.2` and added Rust watcher services (`src-tauri/src/watcher/{mod,models,classifier,service}.rs`) plus thin Tauri commands (`src-tauri/src/commands/watcher.rs`: `get_watcher_status`, `restart_watcher`) wired into workspace selection, scan, refresh, and clean shutdown (`src-tauri/src/commands/workspace.rs`, `src-tauri/src/lib.rs`).

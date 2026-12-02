@@ -21,13 +21,13 @@ Record each new decision with context, options, choice, consequences, date, and 
 | D-015 | Note revision fingerprints and safe filesystem writes: pure-Rust FIPS 180-4 SHA-256 (`sha256:<hex>`), strict UTF-8 rejection (`INVALID_UTF8`), atomic dot-temp write + `sync_all` + `rename` with readonly/revision verification, and exclusive `create_new` creation (`create_note`) | Accepted | Prevents silent external-edit overwrites (`E-12`), partial writes (`E-13`/`E-30`), lossy UTF-8 corruption (`E-15`), and create collisions |
 | D-016 | Markdown editor & sanitized preview: CodeMirror 6 wired to `DESIGN_SYSTEM.md` tokens alongside offline `marked` + `DOMPurify` HTML sanitization blocking scripts, unsafe URL schemes, remote images, and top-level WebView link navigation | Accepted | Preserves clean offline editing/preview without XSS or unintended network requests (`SECURITY.md`) |
 | D-017 | Live workspace watcher (`notify 8.2.0` / `8.2.2` locked in `Cargo.lock` for MSRV `1.77.2`): 220 ms debounced coalescing (900 ms max batch cap), dot/temp/ignored-dir/symlink filtering aligned with `scanner.rs`, deduplicated status emissions, overflow `Flag::Rescan` full-rescan recovery, and revision-checked conflict/clean-reload handling | Accepted | Keeps graph and sidebar live without interrupting typing, leaking symlinks (`E-05`), or overwriting dirty note buffers (`E-10`–`E-12`, `E-21`–`E-22`) |
+| D-018 | Deterministic Phase 4 wikilinks & disambiguation UX: parse `[[target]]` (with optional `|Alias`, `#Heading`, and workspace-relative paths) skipping code fences, inline code, escapes, and `![[embeds]]`; unique matches emit `EdgeType::Wikilink` (`wl:<source>-><target>`), empty/missing targets remain `Unresolved`, and duplicate titles remain `Ambiguous` with candidate paths shown in sanitized preview/Connections UI without arbitrary auto-linking | Accepted | Prevents silent mis-linking across identically named notes in different folders/subjects (`EDGE_CASES.md`, `FEATURE_SPECIFICATIONS.md`) while keeping resolution deterministic across Rust and preview |
 
 ## Open decisions
 - Supported Linux distributions/architectures.
 - Exact Tauri/Rust/Node versions.
 - Symlink and hidden-folder policy.
 - Markdown extensions/frontmatter.
-- Duplicate wikilink resolution UX.
 - Post-promotion card behaviour.
 - Subject export inclusion rules.
 - Large-workspace performance thresholds.

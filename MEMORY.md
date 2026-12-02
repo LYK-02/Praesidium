@@ -27,6 +27,21 @@ Newest entries first. Update this file **after every completed or paused task** 
 
 ---
 
+## 2026-12-02 12:12 IST (+0530) — Phase 4: Wikilinks parser, resolver, typed graph edges & backlinks
+- **Status:** done
+- **Who / Tool:** Antigravity Coding Agent / loaded `gravitas`, `skill-orchestrator`, `backend-architect`, `api-design-principles`, `architecture-patterns`, `error-handling-patterns`, `backend-security-coder`, `frontend-developer`, `frontend-security-coder`, `unslop`, `test-automator`, `code-review-excellence`
+- **What:**
+  - Rust backend (`c395e7c`): `src-tauri/src/wikilinks/{mod,models,parser,resolver}.rs`, `src-tauri/src/lib.rs`, `src-tauri/src/workspace/{models,scanner}.rs`, `src-tauri/src/watcher/service.rs`, `src-tauri/tests/wikilinks_resolution.rs`, `tests/fixtures/wikilinks/` (`Semester-1/Mathematics/{Overview,Linear-Algebra,Introduction}.md`, `Semester-2/DSA/{Arrays,Introduction}.md`).
+  - Frontend & unit tests (`c4c918f`): `src/features/wikilinks/{wikilinkResolver.ts,ConnectionsPanel.tsx}`, `src/features/notes/{markdownPreview.ts,MarkdownPreview.tsx,NotePanel.tsx}`, `src/features/graph/{GraphCanvas.tsx,graphLayout.ts}`, `src/features/workspace/types.ts`, `src/state/workspaceStore.ts`, `src/components/WorkspaceShell.tsx`, `src/app/App.css`, `tests/unit/Wikilinks.test.tsx`.
+  - Docs & governance: `TASK_TRACKER.md`, `docs/project-management/DECISIONS.md` (`D-018`), `CHANGELOG.md`, `MEMORY.md`.
+- **Why:** Complete Phase 4 — Wikilinks (`TASK_TRACKER.md`) and lock deterministic duplicate-link handling (`D-018`) without arbitrary resolution.
+- **How:** Implemented a Markdown wikilink parser skipping fenced code blocks, inline code spans, backslash escapes, and `![[embeds]]`, supporting `[[target]]`, `|Alias`, `#Heading`, and workspace-relative paths. Unique targets emit deduplicated `EdgeType::Wikilink` (`wl:source->target`) graph edges with distinct dashed/accented styling; missing/empty targets stay `Unresolved` without graph edges; duplicate titles remain `Ambiguous` with candidate paths exposed in both sanitized `MarkdownPreview` and `ConnectionsPanel` alongside backlinks and silent workspace rescan on save or external `.md` change.
+- **Verification:** Re-verified after code and `TASK_TRACKER.md`/`DECISIONS.md`/`CHANGELOG.md` edits: `npm run format:check` (exit 0), `npm run typecheck` (exit 0), `npm run lint` (exit 0), `npm test` (5 test files, 23 tests passed, 0 failed), `cargo fmt --manifest-path src-tauri/Cargo.toml --check` (exit 0), `cargo clippy --manifest-path src-tauri/Cargo.toml --offline --all-targets -- -D warnings` (exit 0), `cargo test --manifest-path src-tauri/Cargo.toml --offline` (26 passed, 0 failed: 9 unit + 3 `fixture_scan` + 7 `notes_io` + 4 `watcher_integration` + 3 `wikilinks_resolution`), and `npx tauri build --no-bundle -- --offline` (exit 0; built `src-tauri/target/release/praesidium`).
+- **Gotchas / Next:**
+  - Never auto-resolve ambiguous bare titles like `[[Introduction]]`; users pick from candidates or qualify path (`[[Semester-1/Mathematics/Introduction]]`).
+  - Existing external links remain blocked in sanitized offline Markdown preview (`NotesEditor.test.tsx`), while `#wikilink:...` internal tokens route locally without top-level navigation.
+  - Next milestone: Phase 5 — Brainstorm (`brainstorm.json` parser/persistence, board canvas/cards, export, promote-to-note without overwriting existing notes).
+
 ## 2026-12-02 11:53 IST (+0530) — Phase 3: Live filesystem watcher, debounce & external conflict detection
 - **Status:** done
 - **Who / Tool:** Antigravity coding agent (Gemini 4 Hydrogen; `gravitas`, `backend-architect`, `error-handling-patterns`, `backend-security-coder`, `frontend-developer`, `debugger`, `find-docs`, `test-automator`, `code-review-excellence`)

@@ -30,9 +30,9 @@ Documentation status is complete; implementation status is not implied. Update c
 - [x] Overflow recovery/rescan.
 
 ## Phase 4 — Wikilinks
-- [ ] Syntax, parser, resolver.
-- [ ] Backlinks and typed edges.
-- [ ] Missing/duplicate target tests.
+- [x] Syntax, parser, resolver.
+- [x] Backlinks and typed edges.
+- [x] Missing/duplicate target tests.
 
 ## Phase 5 — Brainstorm
 - [ ] Versioned JSON schema.
