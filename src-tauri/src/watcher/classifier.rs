@@ -39,11 +39,37 @@ fn is_markdown_rel(rel: &str) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
 }
 
+fn is_brainstorm_rel(rel: &str) -> bool {
+    rel.contains('/')
+        && Path::new(rel)
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name == "brainstorm.json")
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct NormalizedTarget {
     relative_path: String,
     is_markdown: bool,
+    is_brainstorm: bool,
     is_dir: bool,
+}
+
+impl NormalizedTarget {
+    fn to_change_item(
+        &self,
+        kind: WatchChangeKind,
+        previous_relative_path: Option<String>,
+    ) -> WorkspaceChangeItem {
+        WorkspaceChangeItem {
+            kind,
+            relative_path: self.relative_path.clone(),
+            previous_relative_path,
+            is_markdown: self.is_markdown,
+            is_brainstorm: self.is_brainstorm,
+            is_dir: self.is_dir,
+        }
+    }
 }
 
 fn normalize_watch_path(
@@ -73,6 +99,7 @@ fn normalize_watch_path(
                 return Some(NormalizedTarget {
                     relative_path: rel,
                     is_markdown: false,
+                    is_brainstorm: false,
                     is_dir: true,
                 });
             }
@@ -80,6 +107,15 @@ fn normalize_watch_path(
                 return Some(NormalizedTarget {
                     relative_path: rel,
                     is_markdown: true,
+                    is_brainstorm: false,
+                    is_dir: false,
+                });
+            }
+            if meta.is_file() && is_brainstorm_rel(&rel) {
+                return Some(NormalizedTarget {
+                    relative_path: rel,
+                    is_markdown: false,
+                    is_brainstorm: true,
                     is_dir: false,
                 });
             }
@@ -87,12 +123,14 @@ fn normalize_watch_path(
         }
         Err(_) if allow_missing => {
             let is_md = is_markdown_rel(&rel);
+            let is_bs = is_brainstorm_rel(&rel);
             let looks_like_dir = Path::new(&rel).extension().is_none();
-            if is_md || looks_like_dir {
+            if is_md || is_bs || looks_like_dir {
                 Some(NormalizedTarget {
                     relative_path: rel,
                     is_markdown: is_md,
-                    is_dir: looks_like_dir && !is_md,
+                    is_brainstorm: is_bs,
+                    is_dir: looks_like_dir && !is_md && !is_bs,
                 })
             } else {
                 None
@@ -136,26 +174,14 @@ impl DebounceBatcher {
             EventKind::Create(_) => {
                 for raw in &event.paths {
                     if let Some(target) = normalize_watch_path(canonical_root, raw, false) {
-                        self.merge_change(WorkspaceChangeItem {
-                            kind: WatchChangeKind::Created,
-                            relative_path: target.relative_path,
-                            previous_relative_path: None,
-                            is_markdown: target.is_markdown,
-                            is_dir: target.is_dir,
-                        });
+                        self.merge_change(target.to_change_item(WatchChangeKind::Created, None));
                     }
                 }
             }
             EventKind::Remove(_) => {
                 for raw in &event.paths {
                     if let Some(target) = normalize_watch_path(canonical_root, raw, true) {
-                        self.merge_change(WorkspaceChangeItem {
-                            kind: WatchChangeKind::Deleted,
-                            relative_path: target.relative_path,
-                            previous_relative_path: None,
-                            is_markdown: target.is_markdown,
-                            is_dir: target.is_dir,
-                        });
+                        self.merge_change(target.to_change_item(WatchChangeKind::Deleted, None));
                     }
                 }
             }
@@ -165,14 +191,10 @@ impl DebounceBatcher {
             EventKind::Modify(_) => {
                 for raw in &event.paths {
                     if let Some(target) = normalize_watch_path(canonical_root, raw, false) {
-                        if target.is_markdown {
-                            self.merge_change(WorkspaceChangeItem {
-                                kind: WatchChangeKind::Modified,
-                                relative_path: target.relative_path,
-                                previous_relative_path: None,
-                                is_markdown: true,
-                                is_dir: false,
-                            });
+                        if target.is_markdown || target.is_brainstorm {
+                            self.merge_change(
+                                target.to_change_item(WatchChangeKind::Modified, None),
+                            );
                         }
                     }
                 }
@@ -188,13 +210,7 @@ impl DebounceBatcher {
                         } else {
                             WatchChangeKind::Deleted
                         };
-                        self.merge_change(WorkspaceChangeItem {
-                            kind,
-                            relative_path: target.relative_path,
-                            previous_relative_path: None,
-                            is_markdown: target.is_markdown,
-                            is_dir: target.is_dir,
-                        });
+                        self.merge_change(target.to_change_item(kind, None));
                     }
                 }
             }
@@ -241,13 +257,7 @@ impl DebounceBatcher {
                         } else {
                             WatchChangeKind::Deleted
                         };
-                        self.merge_change(WorkspaceChangeItem {
-                            kind,
-                            relative_path: target.relative_path,
-                            previous_relative_path: None,
-                            is_markdown: target.is_markdown,
-                            is_dir: target.is_dir,
-                        });
+                        self.merge_change(target.to_change_item(kind, None));
                     }
                 }
             }
@@ -263,21 +273,11 @@ impl DebounceBatcher {
             (Some(src), Some(dst)) => {
                 // Atomic save patterns (e.g. `.tmp` skipped as `src`, valid `.md` as `dst`) map via (None, Some(dst)) instead.
                 if src.relative_path == dst.relative_path {
-                    self.merge_change(WorkspaceChangeItem {
-                        kind: WatchChangeKind::Modified,
-                        relative_path: dst.relative_path,
-                        previous_relative_path: None,
-                        is_markdown: dst.is_markdown,
-                        is_dir: dst.is_dir,
-                    });
+                    self.merge_change(dst.to_change_item(WatchChangeKind::Modified, None));
                 } else {
-                    self.merge_change(WorkspaceChangeItem {
-                        kind: WatchChangeKind::Renamed,
-                        relative_path: dst.relative_path,
-                        previous_relative_path: Some(src.relative_path),
-                        is_markdown: dst.is_markdown,
-                        is_dir: dst.is_dir,
-                    });
+                    self.merge_change(
+                        dst.to_change_item(WatchChangeKind::Renamed, Some(src.relative_path)),
+                    );
                 }
             }
             (Some(src), None) => {
@@ -287,26 +287,14 @@ impl DebounceBatcher {
             (None, Some(dst)) => {
                 // Atomic temp-file rename (`tmp` ignored -> `.md` target) or moved in from outside root.
                 // Notice if `dst` already existed before atomic rename, coalescing handles modify vs create!
-                self.merge_change(WorkspaceChangeItem {
-                    kind: WatchChangeKind::Created,
-                    relative_path: dst.relative_path,
-                    previous_relative_path: None,
-                    is_markdown: dst.is_markdown,
-                    is_dir: dst.is_dir,
-                });
+                self.merge_change(dst.to_change_item(WatchChangeKind::Created, None));
             }
             (None, None) => {}
         }
     }
 
     fn emit_unpaired_from(&mut self, src: NormalizedTarget) {
-        self.merge_change(WorkspaceChangeItem {
-            kind: WatchChangeKind::Deleted,
-            relative_path: src.relative_path,
-            previous_relative_path: None,
-            is_markdown: src.is_markdown,
-            is_dir: src.is_dir,
-        });
+        self.merge_change(src.to_change_item(WatchChangeKind::Deleted, None));
     }
 
     fn merge_change(&mut self, incoming: WorkspaceChangeItem) {
@@ -371,9 +359,10 @@ pub fn requires_workspace_rescan(changes: &[WorkspaceChangeItem], overflow_resca
         return true;
     }
     changes.iter().any(|item| {
-        matches!(
-            item.kind,
-            WatchChangeKind::Created | WatchChangeKind::Renamed | WatchChangeKind::Deleted
-        ) || item.is_dir
+        !item.is_brainstorm
+            && (matches!(
+                item.kind,
+                WatchChangeKind::Created | WatchChangeKind::Renamed | WatchChangeKind::Deleted
+            ) || item.is_dir)
     })
 }

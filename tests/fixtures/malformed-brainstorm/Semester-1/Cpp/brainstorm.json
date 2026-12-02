@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "cards": [
+    {
+      "id": "card-broken-1",
+      "text": "Unclosed JSON fixture for malformed board recovery testing"
+    }
+}

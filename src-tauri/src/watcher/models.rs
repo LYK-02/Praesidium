@@ -21,6 +21,7 @@ pub struct WorkspaceChangeItem {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub previous_relative_path: Option<String>,
     pub is_markdown: bool,
+    pub is_brainstorm: bool,
     pub is_dir: bool,
 }
 

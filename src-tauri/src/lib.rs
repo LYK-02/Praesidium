@@ -1,3 +1,4 @@
+pub mod brainstorm;
 pub mod commands;
 pub mod error;
 pub mod notes;
@@ -5,6 +6,7 @@ pub mod watcher;
 pub mod wikilinks;
 pub mod workspace;
 
+use commands::brainstorm::{load_brainstorm, recover_brainstorm, save_brainstorm};
 use commands::notes::{create_note, read_note, write_note};
 use commands::shell::get_shell_info;
 use commands::watcher::{get_watcher_status, restart_watcher};
@@ -26,6 +28,9 @@ pub fn run() {
             read_note,
             write_note,
             create_note,
+            load_brainstorm,
+            save_brainstorm,
+            recover_brainstorm,
             get_watcher_status,
             restart_watcher
         ])
