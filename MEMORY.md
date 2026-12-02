@@ -27,6 +27,24 @@ Newest entries first. Update this file **after every completed or paused task** 
 
 ---
 
+## 2026-12-02 14:26 IST (+0530) — Phase 8/9: Quality, Security Hardening, Linux Packaging & Decision Audit
+- **Status:** done
+- **Who / Tool:** Antigravity coding agent (loaded `gravitas`, `skill-orchestrator`, `security-auditor`, `security-scanning-security-dependencies`, `security-scanning-security-hardening`, `threat-modeling-expert`, `sast-configuration`, `debugger`, `architecture-patterns`, `find-docs`, `test-automator`, `code-review-excellence`)
+- **What:**
+  - Performance & accessibility: `vite.config.ts`, `src/features/graph/{graphLayout.ts,GraphCanvas.tsx}`, `src/features/notes/CodeMirrorEditor.tsx`, `src/features/brainstorm/PromoteCardModal.tsx`, `src-tauri/tests/perf_benchmark.rs`, `tests/unit/Phase8Quality.test.tsx`.
+  - Security & Linux bundle configuration: `src-tauri/tauri.conf.json` (`object-src 'none'; base-uri 'none'; form-action 'none'` CSP, `bundle.category = "Education"`, desktop descriptions).
+  - Docs & governance: `docs/delivery/{PERFORMANCE_BUDGET,ACCEPTANCE_CRITERIA,KNOWN_ISSUES}.md`, `docs/operations/{DEPLOYMENT,PRODUCTION_READINESS}.md`, `docs/development/{ENVIRONMENT,DEPENDENCIES}.md`, `docs/architecture/TECH_STACK.md`, `docs/project-management/DECISIONS.md` (`D-024`, `D-025`), `TASK_TRACKER.md`, `CHANGELOG.md`, `MEMORY.md`.
+- **Why:** Complete Phase 8/9 performance, accessibility, security review, AppImage/`.deb` packaging, release notes, and full decision/toolchain audit in `TASK_TRACKER.md`.
+- **How:**
+  - Configured Vite `manualChunks` (`codemirror-core`, `codemirror-lang`, `markdown-sanitizer`, `graph-layout`, `board-dnd`, `react-vendor`) keeping all chunks warning-free (`index` `277.10 kB`, `codemirror-core` `496.12 kB`), added adaptive `d3-force` ticks (`150` at `>=300` nodes, `90` at `>=1,000` nodes) and non-omitting PixiJS LOD note-label culling (`>180` nodes and `<0.85` zoom).
+  - Raised CodeMirror gutter text contrast (`--grey` / `--light`, `>= 5.47:1`), added `PromoteCardModal` focus restoration, audited `312` npm and `418` Cargo lockfile entries offline, and built/inspected `Praesidium_0.1.0_amd64.deb` (`4.07 MiB`, SHA-256 `dc17b0d9229256ed49c04698e78015163090094306f27d2f9b720f2a6eefced6`) and `Praesidium_0.1.0_amd64.AppImage` (`102.01 MiB`, SHA-256 `53fd609d9ec04424475e8ff9d250749b288e59e6fcd91d297bfa3cb0fbd775ad`) after seeding Tauri bundler tools into `~/.cache/tauri`.
+  - Documented `D-024` / `D-025` (omitting `Framer Motion` in favor of CSS transitions + `prefers-reduced-motion`).
+- **Verification:**
+  - Release synthetic Rust benchmark (`cargo test --manifest-path src-tauri/Cargo.toml --offline --release --test perf_benchmark -- --ignored --nocapture`): `100` (`scan=7.50 ms`, `Titles=1.64 ms`, `All=7.08 ms`, `export=11.98 ms`), `1,000` (`42.48 / 4.62 / 45.20 / 47.52 ms`), `5,000` (`270.68 / 24.38 / 234.85 / 320.76 ms`) on Arch Linux `x86_64` (`i9-13900H`).
+  - Linux bundle smoke checks: `desktop-file-validate`, `ldd` dynamic linking, isolated binary removal preserving user notes, and 2.5s Wayland runtime launch passed for both extracted `.deb` `/usr/bin/praesidium` and `APPIMAGE_EXTRACT_AND_RUN=1` AppImage (`rc=None`, empty `stderr`, exit `0`).
+  - Full repository suite: `prettier --check`, `format:check`, `typecheck`, `lint`, `vitest run` (`8` files, `34` passed), `vite build` (`0` chunk warnings), `cargo fmt --check`, `cargo clippy --offline --all-targets -- -D warnings`, and `cargo test --offline` (`42` passed, `0` failed, `1` `#[ignore]` release benchmark) all exited `0`.
+- **Gotchas / Next:** Native `dpkg -i` / `apt` installation on Ubuntu/Debian target hardware, X11/RPM GPU matrix testing, and online `cargo-audit`/`npm audit` advisory queries remain open release checks documented in `KNOWN_ISSUES.md`, `ACCEPTANCE_CRITERIA.md`, `DEPLOYMENT.md`, and `TASK_TRACKER.md`; commit cleanly and ask user before `git push`.
+
 ## 2026-12-02 14:00 IST (+0530) — UI Polish (/unslop): Bastion wordmark, 4px rhythm, semantic tokens & SVG icons
 - **Status:** done
 - **Who / Tool:** Antigravity coding agent (loaded `gravitas`, `skill-orchestrator`, `unslop`, `frontend-developer`, `frontend-security-coder`, `code-review-excellence`, `test-automator`)

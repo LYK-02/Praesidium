@@ -2,6 +2,18 @@
 
 This file tracks project/documentation changes, not proof of shipped application features.
 
+## [0.1.0] — Phase 8/9: Quality, Security Hardening, Linux Packaging & Decision Audit
+- **Performance, bundle splitting & graph LOD (`vite.config.ts`, `src/features/graph/{graphLayout.ts,GraphCanvas.tsx}`, `src-tauri/tests/perf_benchmark.rs`, `tests/unit/Phase8Quality.test.tsx`)**:
+  - Split Vite production bundle into explicit vendor/editor/graph chunks (`codemirror-core`, `codemirror-lang`, `markdown-sanitizer`, `graph-layout`, `board-dnd`, `react-vendor`), eliminating Vite chunk-size warnings (`index` `277.10 kB` / `81.45 kB` gzip; `codemirror-core` `496.12 kB` / `172.05 kB` gzip).
+  - Added adaptive `d3-force` settling iterations (`150` at `>=300` nodes, `90` at `>=1,000` nodes) and non-omitting PixiJS LOD note-label culling (`LOD_NOTE_LABEL_NODE_THRESHOLD = 180`, `LOD_NOTE_LABEL_MIN_ZOOM = 0.85`).
+  - Added synthetic `100` / `1,000` / `5,000`-note Rust release benchmarks (`scan_ms=7.50 / 42.48 / 270.68`, `search_titles_ms=1.64 / 4.62 / 24.38`, `search_full_ms=7.08 / 45.20 / 234.85`, `export_ms=11.98 / 47.52 / 320.76`) and frontend 1,000-node/200-node LOD tests.
+- **Accessibility & security hardening (`src/features/notes/CodeMirrorEditor.tsx`, `src/features/brainstorm/PromoteCardModal.tsx`, `src-tauri/tauri.conf.json`)**:
+  - Raised CodeMirror line-number gutter contrast to `--grey` (`#8a8a93`, `5.47:1` on `--surface`) and active line gutter to `--light` (`#c9c9d0`, `10.54:1` on `--raised`), matching WCAG AA contrast across all UI text tokens; restored trigger element focus when cancelling or pressing `Escape` in `PromoteCardModal`.
+  - Tightened `tauri.conf.json` CSP (`default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`), verified zero network APIs/shell commands/`unsafe` blocks, reviewed `312` npm and `418` Cargo lockfile entries, and tested extended XSS/SVG/form Markdown preview sanitization.
+- **Linux `.deb` & `AppImage` builds and decision audit (`src-tauri/tauri.conf.json`, `docs/`, `TASK_TRACKER.md`)**:
+  - Built `Praesidium_0.1.0_amd64.deb` (`4.07 MiB`, SHA-256 `dc17b0d9229256ed49c04698e78015163090094306f27d2f9b720f2a6eefced6`) and `Praesidium_0.1.0_amd64.AppImage` (`102.01 MiB`, SHA-256 `53fd609d9ec04424475e8ff9d250749b288e59e6fcd91d297bfa3cb0fbd775ad`); smoke-tested extracted `.deb` binary and `AppImage` launch on Arch Linux `x86_64` Wayland alongside `desktop-file-validate`, `ldd`, and note preservation (`dpkg -i` on Ubuntu/Debian targets documented as pending target OS).
+  - Audited technical decisions against code/toolchain (`D-024`, `D-025`), omitting `Framer Motion` in favor of existing CSS transitions, and updated `PERFORMANCE_BUDGET.md`, `ACCEPTANCE_CRITERIA.md`, `KNOWN_ISSUES.md`, `DEPLOYMENT.md`, `PRODUCTION_READINESS.md`, `ENVIRONMENT.md`, `DEPENDENCIES.md`, and `TECH_STACK.md`.
+
 ## Unreleased — UI Polish (/unslop): Bastion wordmark, 4px rhythm, semantic tokens & architectural SVG icons (`8100f0f`)
 - **Wordmark & UI icons (`src/components/BrandMark.tsx`, `WorkspaceShell.tsx`, `SidebarTree.tsx`, `GraphCanvas.tsx`, `BrainstormCardItem.tsx`, `BrainstormColumn.tsx`)**:
   - Replaced tracked uppercase header text (`PRAESIDIUM`) with the outlined geometric `BastionWordmark` SVG matching `assets/brand/lockups/praesidium-wordmark-dark.svg` and replaced the bordered header status pill with quiet divider-separated tabular metadata.

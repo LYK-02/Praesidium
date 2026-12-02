@@ -22,11 +22,15 @@ Use official Tauri packaging guidance for the selected version; do not rely on u
 ## Data separation
 Binaries and user notes remain separate. Do not package personal workspace paths or note content. Uninstall/upgrade must not delete user notes.
 
+## v0.1.0 Artifacts & SHA-256 Checksums (`x86_64` / `amd64`)
+- `src-tauri/target/release/bundle/deb/Praesidium_0.1.0_amd64.deb` (`4.07 MiB`, SHA-256: `dc17b0d9229256ed49c04698e78015163090094306f27d2f9b720f2a6eefced6`)
+- `src-tauri/target/release/bundle/appimage/Praesidium_0.1.0_amd64.AppImage` (`102.01 MiB`, SHA-256: `53fd609d9ec04424475e8ff9d250749b288e59e6fcd91d297bfa3cb0fbd775ad`)
+
 ## Checklist
-- [ ] Version/changelog updated.
-- [ ] Tests pass.
-- [ ] AppImage smoke-tested.
-- [ ] `.deb` smoke-tested.
-- [ ] Offline core verified.
-- [ ] No personal notes packaged.
-- [ ] Known issues and checksums recorded.
+- [x] Version/changelog updated.
+- [x] Tests pass (`cargo fmt/clippy/test`, `prettier`, `tsc`, `eslint`, `vitest`, `vite build`).
+- [x] AppImage smoke-tested (`APPIMAGE_EXTRACT_AND_RUN=1` Wayland launch + `.desktop` validation + extraction inspection).
+- [ ] `.deb` smoke-tested (`dpkg -i` on Ubuntu/Debian target hardware pending; `.deb` archive structure, `control`, `ldd`, `desktop-file-validate`, extracted `/usr/bin/praesidium` Wayland launch, and isolated removal note preservation verified on Arch Linux).
+- [x] Offline core verified.
+- [x] No personal notes packaged (verified inside `.deb` and extracted `.AppImage` file lists).
+- [x] Known issues and checksums recorded.

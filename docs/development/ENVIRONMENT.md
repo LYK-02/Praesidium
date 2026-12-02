@@ -1,8 +1,8 @@
 # Development Environment
 
 ## Verified host & targets
-- **Verified development host:** Arch Linux (`x86_64`, rolling), Wayland session (`wayland-1`).
-- **Release packaging targets (declared, unbuilt):** AppImage and `.deb` (`src-tauri/tauri.conf.json` `bundle.targets`). Note: `appimagetool`, `dpkg-deb`, `patchelf`, and `linuxdeploy` are not yet installed on the verified Arch Linux host (deferred to Phase 9 packaging).
+- **Verified development host:** Arch Linux (`x86_64`, rolling), Wayland session (`wayland-1`), `13th Gen Intel(R) Core(TM) i9-13900H` (20 CPUs).
+- **Release packaging targets (`x86_64` / `amd64`):** `Praesidium_0.1.0_amd64.deb` (`4.07 MiB`) and `Praesidium_0.1.0_amd64.AppImage` (`102.01 MiB`) built via `npx tauri build` after seeding Tauri bundler helper tools (`appimagetool`, `linuxdeploy`, `AppRun-x86_64`, `libgsttauriasset-x86_64.so`) into `~/.cache/tauri`. Native `dpkg -i` / `apt` installation on Ubuntu/Debian targets remains unverified on target OS (`KNOWN_ISSUES.md`).
 
 ## Verified toolchain
 | Tool | Verified version | Notes |
@@ -40,7 +40,7 @@
 - [x] Rust tests pass (`cargo test`).
 - [x] Type check/lint pass (`tsc --noEmit`, `eslint .`, `cargo clippy`).
 - [x] Fixture workspace available (`tests/fixtures/{empty,nested,duplicate-labels}` plus dynamic unreadable/symlink tests).
-- [ ] Core workflows work offline (Phase 0 shell and Phase 1 scan/graph verified offline; notes/board workflows follow in Phases 2–5).
+- [x] Core workflows work offline (Phases 0–9 offline workspace scan, graph, note editing/conflict detection, wikilinks, brainstorm CRUD/recovery, promotion, search, and subject export verified on temporary workspaces without network calls).
 
 ## Troubleshooting
-Check WebView/runtime, system libraries, Rust target, Node version, filesystem permissions, Wayland/X11 rendering, watcher limits, and AppImage/`.deb` packaging tools (`appimagetool`, `dpkg-deb`, `patchelf`) when preparing Phase 9 bundles.
+Check WebView/runtime, system libraries, Rust target, Node version, filesystem permissions, Wayland/X11 rendering, watcher limits, `~/.cache/tauri` bundler helpers, or `APPIMAGE_EXTRACT_AND_RUN=1` when running AppImages without `libfuse`.

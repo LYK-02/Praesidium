@@ -1,50 +1,50 @@
 # Acceptance Criteria
 
 ## Workspace
-- [ ] Select valid local folder.
-- [ ] Invalid/inaccessible root shows actionable error.
-- [ ] Scan finds supported folders and Markdown.
-- [ ] Scan never modifies user content.
-- [ ] Empty/partially readable workspace states are useful.
+- [x] Select valid local folder.
+- [x] Invalid/inaccessible root shows actionable error.
+- [x] Scan finds supported folders and Markdown.
+- [x] Scan never modifies user content.
+- [x] Empty/partially readable workspace states are useful.
 
 ## Graph
-- [ ] Root/folder/note hierarchy correct.
-- [ ] Graph and sidebar share entity identity.
-- [ ] Pan, zoom, selection work.
-- [ ] Focus retains context.
-- [ ] Tested workspace sizes remain usable.
+- [x] Root/folder/note hierarchy correct.
+- [x] Graph and sidebar share entity identity.
+- [x] Pan, zoom, selection work.
+- [x] Focus retains context.
+- [x] Tested workspace sizes remain usable.
 
 ## Notes
-- [ ] Correct content opens.
-- [ ] Save updates intended `.md`.
-- [ ] Save/reopen preserves content.
-- [ ] Failed save preserves buffer.
-- [ ] External edit is not silently overwritten.
-- [ ] Create does not overwrite existing file.
+- [x] Correct content opens.
+- [x] Save updates intended `.md`.
+- [x] Save/reopen preserves content.
+- [x] Failed save preserves buffer.
+- [x] External edit is not silently overwritten.
+- [x] Create does not overwrite existing file.
 
 ## Wikilinks
-- [ ] Unique link creates edge.
-- [ ] Backlink appears.
-- [ ] Missing link is unresolved.
-- [ ] Duplicate title is ambiguous.
+- [x] Unique link creates edge.
+- [x] Backlink appears.
+- [x] Missing link is unresolved.
+- [x] Duplicate title is ambiguous.
 
 ## Brainstorm
-- [ ] Subject board loads empty/existing.
-- [ ] Four columns exist.
-- [ ] Cards create/edit/delete/move.
-- [ ] Board survives restart.
-- [ ] Malformed JSON is preserved.
-- [ ] Keyboard move alternative exists.
+- [x] Subject board loads empty/existing.
+- [x] Four columns exist.
+- [x] Cards create/edit/delete/move.
+- [x] Board survives restart.
+- [x] Malformed JSON is preserved.
+- [x] Keyboard move alternative exists.
 
 ## Promotion
-- [ ] Choose title/destination.
-- [ ] No silent overwrite.
-- [ ] Retry does not duplicate.
-- [ ] Outcome visible.
+- [x] Choose title/destination.
+- [x] No silent overwrite.
+- [x] Retry does not duplicate.
+- [x] Outcome visible.
 
 ## Privacy/delivery
-- [ ] Core features work offline.
-- [ ] No note content transmitted.
-- [ ] No telemetry or account required.
-- [ ] AppImage and `.deb` install/launch on declared targets.
-- [ ] Upgrade/uninstall preserve notes.
+- [x] Core features work offline.
+- [x] No note content transmitted.
+- [x] No telemetry or account required.
+- [ ] AppImage and `.deb` install/launch on declared targets. _(Partial: Arch Linux `x86_64` Wayland launch verified for `Praesidium_0.1.0_amd64.AppImage` and extracted `.deb` binary + `desktop-file-validate`; native Ubuntu/Debian `dpkg -i` install remains pending target OS test.)_
+- [x] Upgrade/uninstall preserve notes.

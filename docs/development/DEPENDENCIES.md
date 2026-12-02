@@ -21,10 +21,15 @@
 | `vitest` / `@testing-library/react` / `jsdom` | `5.1.2` / `16.3.3` / `31.0.1` | Testing | Frontend unit and shell IPC tests |
 | `eslint` / `typescript-eslint` / `prettier` | `10.16.0` / `8.74.0` / `3.10.1` | Quality | Formatting and static linting |
 
-## Proposed later-phase dependencies (not yet installed)
-| Package / tool | Phase | Area | Reason |
+## Omitted candidate dependencies
+| Package / tool | Original phase | Decision | Reason |
 |---|---|---|---|
-| `Framer Motion` | Phase 8 | UI | Component transitions |
+| `Framer Motion` | Phase 8 | Omitted (`D-024`) | `src/styles/tokens.css` and `src/app/App.css` CSS transitions (`cubic-bezier(0.22, 1, 0.36, 1)`) plus `@media (prefers-reduced-motion: reduce)` satisfy calm motion without adding bundle overhead |
+
+## Lockfile & license review (Phase 8/9)
+- `package-lock.json` (`312` packages inspected offline): permissive and weak-copyleft licenses (`MIT: 234`, `Apache-2.0: 18`, `ISC: 16`, `Apache-2.0 OR MIT: 13`, `MPL-2.0: 12`, `BSD-2-Clause: 8`, `BSD-3-Clause: 5`, `BlueOak-1.0.0: 3`, `(MPL-2.0 OR Apache-2.0): 1`, `CC-BY-4.0: 1`, `0BSD: 1`).
+- `src-tauri/Cargo.lock` (`418` package entries; `src-tauri/Cargo.toml` declares `tauri`, `tauri-plugin-dialog`, `serde`, `serde_json`, `tokio` `sync`, `notify`, and `tauri-build`; SHA-256 revision fingerprints are implemented in pure Rust without extra crypto crates).
+- Advisory note: `cargo-audit` is not installed offline on the build host and `npm audit` requires network access; run online vulnerability advisory checks against committed lockfiles prior to public release.
 
 ## Policy
 Before adding a package, identify the need, check existing capabilities, review maintenance/license/security/platform support, measure runtime cost, update lockfile/docs, and add tests.

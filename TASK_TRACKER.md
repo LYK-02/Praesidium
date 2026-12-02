@@ -50,12 +50,12 @@ Documentation status is complete; implementation status is not implied. Update c
 - [x] Subject export and inclusion rules.
 
 ## Phase 8/9 — Quality and release
-- [ ] Performance and accessibility.
-- [ ] Security/path review.
-- [ ] AppImage and `.deb`.
-- [ ] Offline/install/upgrade smoke tests.
-- [ ] Known issues and release notes.
+- [x] Performance and accessibility.
+- [x] Security/path review.
+- [x] AppImage and `.deb`.
+- [ ] Offline/install/upgrade smoke tests (partial: offline core tests, isolated binary removal note preservation, `.deb` archive/`desktop-file-validate`/`ldd` + extracted binary launch, and `AppImage` launch verified on Arch Linux `x86_64` Wayland; native Ubuntu/Debian `dpkg -i` install remains pending target OS).
+- [x] Known issues and release notes.
 
 ## Documentation
 - [x] 47 required Markdown documents generated.
-- [ ] Review every technical decision against repository and current toolchain.
+- [x] Review every technical decision against repository and current toolchain (`D-024`, `D-025`; `ENVIRONMENT.md`, `DEPENDENCIES.md`, `TECH_STACK.md`, `PERFORMANCE_BUDGET.md`, `KNOWN_ISSUES.md`).
