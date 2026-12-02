@@ -9,7 +9,9 @@
 | `tauri-build` | `2.8.0` | Build | Tauri build script and bundle config codegen |
 | `serde` / `serde_json` | `1.0.229` / `1.0.154` | Backend | Typed IPC payload and error serialization |
 | `react` / `react-dom` | `19.3.1` | UI | Component rendering |
-| `zustand` | `5.1.0` | State | `workspaceStore`, `graphStore`, and `uiStore` boundaries |
+| `zustand` | `5.1.0` | State | `workspaceStore`, `graphStore`, `editorStore`, and `uiStore` boundaries |
+| `@codemirror/view` / `@codemirror/state` / `@codemirror/lang-markdown` / `@codemirror/commands` / `@codemirror/language` / `@codemirror/search` / `@lezer/highlight` | `6.44.2` / `6.7.6` / `6.5.3` / `6.11.2` / `6.13.1` / `6.7.3` / `1.2.5` | Editor | Local Markdown editing tied to `DESIGN_SYSTEM.md` tokens |
+| `marked` / `dompurify` | `18.4.0` / `3.5.0` | Preview | Offline Markdown rendering and strict HTML/URL XSS sanitization |
 | `pixi.js` | `8.23.0` | Graph | WebGL/WebGPU canvas rendering |
 | `d3-force` / `@types/d3-force` | `3.0.1` / `3.0.10` | Graph | Deterministic settled node positioning |
 | `typescript` | `5.9.3` | UI | Strict TypeScript type checking (`eslint` peer compatibility) |
@@ -22,7 +24,6 @@
 |---|---|---|---|
 | `notify` | Phase 3 | Backend | Filesystem watcher |
 | `Framer Motion` | Phase 8 | UI | Component transitions |
-| `CodeMirror 6` | Phase 2 | Editor | Markdown editing |
 | `dnd-kit` | Phase 5 | Board | Card movement |
 
 ## Policy

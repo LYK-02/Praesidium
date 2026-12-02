@@ -2,6 +2,14 @@
 
 This file tracks project/documentation changes, not proof of shipped application features.
 
+## Unreleased — Phase 2: Notes editor, sanitized preview & conflict recovery
+### Added
+- Implemented Rust note I/O service and thin Tauri commands (`src-tauri/src/notes/{mod,models,fingerprint,service}.rs`, `src-tauri/src/commands/notes.rs`, `src-tauri/src/workspace/models.rs`) providing workspace-contained `read_note`, `write_note`, and collision-safe `create_note`.
+- Added pure-Rust FIPS 180-4 SHA-256 revision fingerprinting (`sha256:<hex>`), strict UTF-8 validation (`INVALID_UTF8` without lossy replacement), read-only permission guards, atomic hidden `.tmp` write + `sync_all` + `rename`, exclusive `create_new` creation (`FILE_ALREADY_EXISTS`), and explicit deleted-file recreation (`allow_recreate_missing`).
+- Installed CodeMirror 6 packages (`@codemirror/{state,view,commands,language,lang-markdown,search}`, `@lezer/highlight`), `marked`, and `dompurify`; built `CodeMirrorEditor` bound to `DESIGN_SYSTEM.md` tokens, `MarkdownPreview` with strict offline XSS/image/link sanitization, `useEditorStore`, `NotePanel`, `CreateNoteModal`, and `UnsavedChangesModal` integrated into `WorkspaceShell`.
+- Added Rust integration/unit tests (`src-tauri/tests/notes_io.rs`, NIST SHA-256 vectors in `src-tauri/src/notes/fingerprint.rs`) and Vitest UI/unit tests (`tests/unit/NotesEditor.test.tsx`, jsdom `Range` setup in `tests/unit/setup.ts`) covering save/reopen, external conflicts + Compare view, missing-file recovery, failed-save buffer preservation, dirty navigation guards (`E-23`), collision rejection, and XSS sanitization.
+- Updated `TASK_TRACKER.md` (`Phase 2 — Notes` checked), `DECISIONS.md` (`D-015`, `D-016`), and `DEPENDENCIES.md`.
+
 ## Unreleased — Phase 1: Workspace scan & static knowledge graph
 ### Added
 - Added Rust workspace path validation and containment (`src-tauri/src/workspace/path_safety.rs`) rejecting missing/non-directory roots, `..` traversal, null bytes, absolute paths, and symlink traversal (`PATH_OUTSIDE_WORKSPACE`).

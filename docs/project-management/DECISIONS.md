@@ -18,6 +18,8 @@ Record each new decision with context, options, choice, consequences, date, and 
 | D-012 | Phase 0 shell baseline: Tauri v2 (`2.13.0`), React 19, TypeScript `5.9.3`, Vite 8 with `core:default` capabilities and strict offline CSP | Accepted | Verified on Arch Linux `x86_64` Wayland; zero remote fonts or network requests |
 | D-013 | Workspace scan policy: skip symlinks (`SYMLINK_SKIPPED`), skip dot-entries and `node_modules`/`target`, cap depth at `32`, classify depth `0/1/2+` as `root/semester/subject`, preserve duplicate note titles with unique path IDs | Accepted | Enforces `E-04`, `E-05`, `E-06`, `E-08` without modifying user files |
 | D-014 | Phase 1 graph rendering: Zustand stores (`workspace`, `graph`, `ui`), settled `d3-force` static layout, and PixiJS v8 canvas with accessible SVG fallback (`E-29`) | Accepted | Separates model/layout/renderer cleanly; no perpetual ticker loop |
+| D-015 | Note revision fingerprints and safe filesystem writes: pure-Rust FIPS 180-4 SHA-256 (`sha256:<hex>`), strict UTF-8 rejection (`INVALID_UTF8`), atomic dot-temp write + `sync_all` + `rename` with readonly/revision verification, and exclusive `create_new` creation (`create_note`) | Accepted | Prevents silent external-edit overwrites (`E-12`), partial writes (`E-13`/`E-30`), lossy UTF-8 corruption (`E-15`), and create collisions |
+| D-016 | Markdown editor & sanitized preview: CodeMirror 6 wired to `DESIGN_SYSTEM.md` tokens alongside offline `marked` + `DOMPurify` HTML sanitization blocking scripts, unsafe URL schemes, remote images, and top-level WebView link navigation | Accepted | Preserves clean offline editing/preview without XSS or unintended network requests (`SECURITY.md`) |
 
 ## Open decisions
 - Supported Linux distributions/architectures.

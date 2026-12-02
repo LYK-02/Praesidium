@@ -19,10 +19,10 @@ Documentation status is complete; implementation status is not implied. Update c
 - [x] Empty, nested, unreadable, duplicate-label fixtures.
 
 ## Phase 2 — Notes
-- [ ] Read command and CodeMirror.
-- [ ] Preview and safe write.
-- [ ] Revision fingerprint and conflict UI.
-- [ ] Save/reopen and failed-save tests.
+- [x] Read command and CodeMirror.
+- [x] Preview and safe write.
+- [x] Revision fingerprint and conflict UI.
+- [x] Save/reopen and failed-save tests.
 
 ## Phase 3 — Watcher
 - [ ] `notify`, debounce, create/modify/rename/delete.
