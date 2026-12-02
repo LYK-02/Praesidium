@@ -36,7 +36,7 @@ fn now_millis() -> u64 {
     system_time_millis(SystemTime::now()).unwrap_or(0)
 }
 
-fn is_ignored_name(name: &str, is_dir: bool) -> bool {
+pub(crate) fn is_ignored_name(name: &str, is_dir: bool) -> bool {
     if name.starts_with('.') {
         return true;
     }
@@ -46,7 +46,7 @@ fn is_ignored_name(name: &str, is_dir: bool) -> bool {
     false
 }
 
-fn is_markdown_file(path: &Path, name: &str) -> bool {
+pub(crate) fn is_markdown_file(path: &Path, name: &str) -> bool {
     if name.ends_with('~') || name.ends_with(".swp") || name.ends_with(".tmp") {
         return false;
     }
