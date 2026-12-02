@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::error::AppError;
+use crate::watcher::service::{TauriWatchEventSink, WatchEventSink, WatcherState};
 use crate::workspace::models::{
     workspace_id_for_path, ActiveWorkspace, ScanProgressEvent, WorkspaceDescriptor,
     WorkspaceScanResult, WorkspaceState,
@@ -24,6 +27,7 @@ fn workspace_display_name(canonical_root: &std::path::Path) -> String {
 pub async fn select_workspace(
     app: AppHandle,
     state: State<'_, WorkspaceState>,
+    watcher: State<'_, WatcherState>,
 ) -> Result<Option<WorkspaceDescriptor>, AppError> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     app.dialog()
@@ -66,20 +70,25 @@ pub async fn select_workspace(
         root_path: canonical_root.to_string_lossy().to_string(),
     };
 
-    let mut active = state.active.lock().map_err(|_| {
-        AppError::new(
-            "WORKSPACE_STATE_LOCKED",
-            "Unable to update active workspace state.",
-            None,
-            true,
-            Some("retry"),
-        )
-    })?;
-    *active = Some(ActiveWorkspace {
-        id,
-        name,
-        canonical_root,
-    });
+    {
+        let mut active = state.active.lock().map_err(|_| {
+            AppError::new(
+                "WORKSPACE_STATE_LOCKED",
+                "Unable to update active workspace state.",
+                None,
+                true,
+                Some("retry"),
+            )
+        })?;
+        *active = Some(ActiveWorkspace {
+            id,
+            name,
+            canonical_root,
+        });
+    }
+
+    let sink: Arc<dyn WatchEventSink> = Arc::new(TauriWatchEventSink::new(app));
+    watcher.stop_watching(Some(&sink));
 
     Ok(Some(descriptor))
 }
@@ -88,6 +97,8 @@ async fn run_scan_for_active(
     workspace_id: String,
     app: AppHandle,
     state: State<'_, WorkspaceState>,
+    watcher: State<'_, WatcherState>,
+    force_restart_watcher: bool,
 ) -> Result<WorkspaceScanResult, AppError> {
     let active_ws = state.get_active(&workspace_id)?;
 
@@ -129,6 +140,9 @@ async fn run_scan_for_active(
     }
     let _ = app.emit("workspace_scan_completed", &result.workspace);
 
+    let sink: Arc<dyn WatchEventSink> = Arc::new(TauriWatchEventSink::new(app));
+    watcher.start_watching(active_ws, sink, force_restart_watcher);
+
     Ok(result)
 }
 
@@ -138,16 +152,18 @@ pub async fn scan_workspace(
     workspace_id: String,
     app: AppHandle,
     state: State<'_, WorkspaceState>,
+    watcher: State<'_, WatcherState>,
 ) -> Result<WorkspaceScanResult, AppError> {
-    run_scan_for_active(workspace_id, app, state).await
+    run_scan_for_active(workspace_id, app, state, watcher, false).await
 }
 
-/// Rescan the currently active workspace directory.
+/// Rescan the currently active workspace directory and ensure the watcher is attached.
 #[tauri::command]
 pub async fn refresh_workspace(
     workspace_id: String,
     app: AppHandle,
     state: State<'_, WorkspaceState>,
+    watcher: State<'_, WatcherState>,
 ) -> Result<WorkspaceScanResult, AppError> {
-    run_scan_for_active(workspace_id, app, state).await
+    run_scan_for_active(workspace_id, app, state, watcher, true).await
 }
