@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BastionMark, EmptyWorkspaceEmblem } from "./BrandMark";
 import {
   fetchShellInfo,
@@ -6,6 +6,10 @@ import {
 } from "../features/workspace/shellClient";
 import { SidebarTree } from "../features/workspace/SidebarTree";
 import { GraphCanvas } from "../features/graph/GraphCanvas";
+import { CreateNoteModal } from "../features/notes/CreateNoteModal";
+import { NotePanel } from "../features/notes/NotePanel";
+import { UnsavedChangesModal } from "../features/notes/UnsavedChangesModal";
+import { useEditorStore } from "../state/editorStore";
 import { useWorkspaceStore } from "../state/workspaceStore";
 import { useGraphStore } from "../state/graphStore";
 import { useUiStore } from "../state/uiStore";
@@ -17,6 +21,22 @@ const SHORTCUTS = [
   { keys: "Esc", label: "Close panel" },
 ] as const;
 
+interface CreateModalDraft {
+  open: boolean;
+  folderRelativePath: string;
+  initialTitle: string;
+  initialContent: string;
+  heading: string;
+}
+
+const CLOSED_CREATE_MODAL: CreateModalDraft = {
+  open: false,
+  folderRelativePath: "",
+  initialTitle: "",
+  initialContent: "",
+  heading: "New Markdown note",
+};
+
 function formatModified(epochMs?: number): string {
   if (!epochMs) {
     return "Unknown";
@@ -24,11 +44,21 @@ function formatModified(epochMs?: number): string {
   return new Date(epochMs).toLocaleString();
 }
 
-/** Three-region desktop shell integrating Phase 1 workspace selection, safe scan, tree, and graph. */
+function parentDirectoryOfNote(relativePath: string): string {
+  const parts = relativePath.split("/");
+  if (parts.length <= 1) {
+    return "";
+  }
+  return parts.slice(0, -1).join("/");
+}
+
+/** Three-region desktop shell integrating workspace tree, graph, Markdown editor, and recovery flows. */
 export function WorkspaceShell() {
   const [shellState, setShellState] = useState<ShellConnectionResult | null>(
     null,
   );
+  const [createModal, setCreateModal] =
+    useState<CreateModalDraft>(CLOSED_CREATE_MODAL);
 
   const workspace = useWorkspaceStore((s) => s.workspace);
   const scanStatus = useWorkspaceStore((s) => s.scanStatus);
@@ -61,6 +91,33 @@ export function WorkspaceShell() {
   const expandAncestors = useUiStore((s) => s.expandAncestors);
   const dismissWarnings = useUiStore((s) => s.dismissWarnings);
 
+  const activeRelativePath = useEditorStore((s) => s.activeRelativePath);
+  const activeTitle = useEditorStore((s) => s.activeTitle);
+  const editorStatus = useEditorStore((s) => s.status);
+  const savedContent = useEditorStore((s) => s.savedContent);
+  const editorBuffer = useEditorStore((s) => s.buffer);
+  const pendingNavigation = useEditorStore((s) => s.pendingNavigation);
+  const openNote = useEditorStore((s) => s.openNote);
+  const createNewNote = useEditorStore((s) => s.createNewNote);
+  const requestWorkspaceSwitch = useEditorStore(
+    (s) => s.requestWorkspaceSwitch,
+  );
+  const requestCreateNote = useEditorStore((s) => s.requestCreateNote);
+  const clearPendingNavigation = useEditorStore(
+    (s) => s.clearPendingNavigation,
+  );
+  const discardAndExecutePending = useEditorStore(
+    (s) => s.discardAndExecutePending,
+  );
+  const saveAndExecutePending = useEditorStore((s) => s.saveAndExecutePending);
+  const resetEditor = useEditorStore((s) => s.reset);
+
+  const hasUnsavedDraft =
+    Boolean(activeRelativePath) &&
+    (editorBuffer !== savedContent ||
+      (editorStatus === "missing" &&
+        (editorBuffer.length > 0 || savedContent.length > 0)));
+
   useEffect(() => {
     let active = true;
     void fetchShellInfo().then((result) => {
@@ -73,23 +130,74 @@ export function WorkspaceShell() {
     };
   }, []);
 
-  const handleChooseWorkspace = async () => {
+  useEffect(() => {
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        const state = useEditorStore.getState();
+        if (state.activeRelativePath) {
+          event.preventDefault();
+          void state.saveNote();
+        }
+      }
+    };
+    window.addEventListener("keydown", onWindowKeyDown);
+    return () => window.removeEventListener("keydown", onWindowKeyDown);
+  }, []);
+
+  const performChooseWorkspace = useCallback(async () => {
     const res = await chooseWorkspace();
     if (res) {
+      resetEditor();
       seedExpandedDefaults(res.nodes);
       selectNode("root");
       resetCamera();
     }
+  }, [
+    chooseWorkspace,
+    resetEditor,
+    seedExpandedDefaults,
+    selectNode,
+    resetCamera,
+  ]);
+
+  const handleChooseWorkspace = async () => {
+    if (!requestWorkspaceSwitch()) {
+      return;
+    }
+    await performChooseWorkspace();
   };
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     const res = await refresh();
     if (res) {
       seedExpandedDefaults(res.nodes);
     }
-  };
+  }, [refresh, seedExpandedDefaults]);
 
   const handleSelectNode = (nodeId: string) => {
+    const node = nodes.find((n) => n.id === nodeId);
+    if (node?.type === "note" && workspace) {
+      const editorState = useEditorStore.getState();
+      const sameActiveNote =
+        editorState.workspaceId === workspace.id &&
+        editorState.activeRelativePath === node.relativePath &&
+        editorState.status !== "idle" &&
+        editorState.status !== "error";
+
+      if (!sameActiveNote && editorState.hasUnsavedChanges()) {
+        void openNote(workspace.id, node.relativePath, node.id);
+        return;
+      }
+
+      selectNode(nodeId);
+      expandAncestors(nodeId, nodes);
+      if (!useUiStore.getState().contextOpen) {
+        toggleContext();
+      }
+      void openNote(workspace.id, node.relativePath, node.id);
+      return;
+    }
+
     selectNode(nodeId);
     expandAncestors(nodeId, nodes);
   };
@@ -98,6 +206,111 @@ export function WorkspaceShell() {
     () => nodes.find((n) => n.id === selectedNodeId) ?? null,
     [nodes, selectedNodeId],
   );
+
+  const folderNodes = useMemo(
+    () => nodes.filter((n) => n.type === "semester" || n.type === "subject"),
+    [nodes],
+  );
+
+  const defaultCreateFolder = useMemo(() => {
+    if (!selectedNode) {
+      return "";
+    }
+    if (selectedNode.type === "semester" || selectedNode.type === "subject") {
+      return selectedNode.relativePath;
+    }
+    if (selectedNode.type === "note") {
+      return parentDirectoryOfNote(selectedNode.relativePath);
+    }
+    return "";
+  }, [selectedNode]);
+
+  const openCreateModal = (overrides?: Partial<CreateModalDraft>) => {
+    const targetFolder = overrides?.folderRelativePath ?? defaultCreateFolder;
+    const isSaveAsRecovery = Boolean(overrides?.initialContent);
+    if (!isSaveAsRecovery && !requestCreateNote(targetFolder)) {
+      return;
+    }
+    setCreateModal({
+      open: true,
+      folderRelativePath: targetFolder,
+      initialTitle: overrides?.initialTitle ?? "",
+      initialContent: overrides?.initialContent ?? "",
+      heading: overrides?.heading ?? "New Markdown note",
+    });
+  };
+
+  const handleCreateNoteSubmit = async (
+    folderRelativePath: string,
+    title: string,
+    content: string,
+  ) => {
+    if (!workspace) {
+      return;
+    }
+    const created = await createNewNote(
+      workspace.id,
+      folderRelativePath,
+      title,
+      content,
+    );
+    setCreateModal(CLOSED_CREATE_MODAL);
+    const refreshed = await refresh();
+    if (refreshed) {
+      seedExpandedDefaults(refreshed.nodes);
+      expandAncestors(created.nodeId, refreshed.nodes);
+    }
+    selectNode(created.nodeId);
+    if (!useUiStore.getState().contextOpen) {
+      toggleContext();
+    }
+  };
+
+  const finishPendingNavigation = async (
+    completed: Awaited<ReturnType<typeof saveAndExecutePending>>,
+  ) => {
+    if (!completed) {
+      return;
+    }
+    if (completed.kind === "open_note") {
+      selectNode(completed.targetNodeId);
+      expandAncestors(completed.targetNodeId, nodes);
+      if (!contextOpen) {
+        toggleContext();
+      }
+    } else if (completed.kind === "switch_workspace") {
+      await performChooseWorkspace();
+    } else if (completed.kind === "create_note") {
+      setCreateModal({
+        open: true,
+        folderRelativePath: completed.folderRelativePath,
+        initialTitle: "",
+        initialContent: "",
+        heading: "New Markdown note",
+      });
+    }
+  };
+
+  const handleSaveAndContinuePending = async () => {
+    await finishPendingNavigation(await saveAndExecutePending());
+  };
+
+  const handleDiscardAndContinuePending = async () => {
+    await finishPendingNavigation(await discardAndExecutePending());
+  };
+
+  const handleReturnToEditedNote = () => {
+    if (!activeRelativePath) {
+      return;
+    }
+    const noteNode = nodes.find(
+      (n) => n.type === "note" && n.relativePath === activeRelativePath,
+    );
+    if (noteNode) {
+      selectNode(noteNode.id);
+      expandAncestors(noteNode.id, nodes);
+    }
+  };
 
   const childCount = useMemo(() => {
     if (!selectedNode) return 0;
@@ -111,6 +324,7 @@ export function WorkspaceShell() {
     totalFolders === 0;
   const hasGraphData =
     Boolean(workspace) && nodes.length > 0 && !isEmptyWorkspace;
+  const isNoteSelected = selectedNode?.type === "note" && Boolean(workspace);
 
   return (
     <div className="shell-root">
@@ -129,14 +343,24 @@ export function WorkspaceShell() {
 
         <div className="shell-actions">
           {workspace && (
-            <button
-              type="button"
-              className="shell-button"
-              disabled={scanStatus === "scanning"}
-              onClick={() => void handleRefresh()}
-            >
-              Refresh
-            </button>
+            <>
+              <button
+                type="button"
+                className="shell-button"
+                disabled={scanStatus === "scanning"}
+                onClick={() => openCreateModal()}
+              >
+                New note
+              </button>
+              <button
+                type="button"
+                className="shell-button"
+                disabled={scanStatus === "scanning"}
+                onClick={() => void handleRefresh()}
+              >
+                Refresh
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -154,7 +378,13 @@ export function WorkspaceShell() {
             aria-controls="praesidium-context-panel"
             onClick={toggleContext}
           >
-            {contextOpen ? "Hide details" : "Show details"}
+            {contextOpen
+              ? isNoteSelected
+                ? "Hide editor"
+                : "Hide details"
+              : isNoteSelected
+                ? "Show editor"
+                : "Show details"}
           </button>
         </div>
       </header>
@@ -329,6 +559,13 @@ export function WorkspaceShell() {
                 <button
                   type="button"
                   className="primary-button"
+                  onClick={() => openCreateModal({ folderRelativePath: "" })}
+                >
+                  Create first note
+                </button>
+                <button
+                  type="button"
+                  className="shell-button"
                   onClick={() => void handleChooseWorkspace()}
                 >
                   Choose another folder
@@ -363,12 +600,41 @@ export function WorkspaceShell() {
         {contextOpen && (
           <aside
             id="praesidium-context-panel"
-            className="shell-context"
-            aria-label="Context inspector"
+            className={`shell-context${isNoteSelected ? " is-note-active" : ""}`}
+            aria-label={
+              isNoteSelected ? "Note editor panel" : "Context inspector"
+            }
           >
-            {selectedNode ? (
+            {isNoteSelected && selectedNode ? (
+              <NotePanel
+                selectedNode={selectedNode}
+                onRefreshWorkspace={handleRefresh}
+                onOpenSaveAs={(suggestedTitle, currentContent) =>
+                  openCreateModal({
+                    heading: "Save note as new file",
+                    folderRelativePath: parentDirectoryOfNote(
+                      selectedNode.relativePath,
+                    ),
+                    initialTitle: suggestedTitle,
+                    initialContent: currentContent,
+                  })
+                }
+              />
+            ) : selectedNode ? (
               <section className="panel-section">
                 <h2 className="section-heading">Selected entity</h2>
+                {hasUnsavedDraft && (
+                  <div className="inline-notice row-between" role="status">
+                    <span>Unsaved edits in {activeTitle ?? "note"}</span>
+                    <button
+                      type="button"
+                      className="shell-button"
+                      onClick={handleReturnToEditedNote}
+                    >
+                      Resume note
+                    </button>
+                  </div>
+                )}
                 <dl className="meta-list">
                   <div className="meta-row">
                     <dt>Name</dt>
@@ -391,6 +657,22 @@ export function WorkspaceShell() {
                     <dd>{formatModified(selectedNode.modifiedAt)}</dd>
                   </div>
                 </dl>
+                {workspace && (
+                  <button
+                    type="button"
+                    className="shell-button full-width"
+                    onClick={() =>
+                      openCreateModal({
+                        folderRelativePath:
+                          selectedNode.type === "root"
+                            ? ""
+                            : selectedNode.relativePath,
+                      })
+                    }
+                  >
+                    New note in {selectedNode.name}
+                  </button>
+                )}
                 {selectedNode.duplicateTitle && (
                   <p className="inline-notice">
                     Duplicate note title detected; identified uniquely by
@@ -469,6 +751,27 @@ export function WorkspaceShell() {
           </aside>
         )}
       </div>
+
+      {createModal.open && (
+        <CreateNoteModal
+          folders={folderNodes}
+          defaultFolderRelativePath={createModal.folderRelativePath}
+          initialTitle={createModal.initialTitle}
+          initialContent={createModal.initialContent}
+          heading={createModal.heading}
+          onCancel={() => setCreateModal(CLOSED_CREATE_MODAL)}
+          onSubmit={handleCreateNoteSubmit}
+        />
+      )}
+
+      <UnsavedChangesModal
+        pending={pendingNavigation}
+        noteTitle={activeTitle}
+        editorStatus={editorStatus}
+        onSaveAndContinue={handleSaveAndContinuePending}
+        onDiscardAndContinue={handleDiscardAndContinuePending}
+        onCancel={clearPendingNavigation}
+      />
     </div>
   );
 }

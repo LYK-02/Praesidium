@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
 import { computeStaticGraphLayout } from "../../src/features/graph/graphLayout";
 import type { WorkspaceScanResult } from "../../src/features/workspace/types";
+import { useEditorStore } from "../../src/state/editorStore";
 import { useGraphStore } from "../../src/state/graphStore";
 import { useUiStore } from "../../src/state/uiStore";
 import { useWorkspaceStore } from "../../src/state/workspaceStore";
@@ -147,6 +148,7 @@ const EMPTY_RESULT: WorkspaceScanResult = {
 afterEach(() => {
   cleanup();
   invokeMock.mockReset();
+  useEditorStore.getState().reset();
   useWorkspaceStore.getState().reset();
   useGraphStore.getState().resetCamera();
   useGraphStore.getState().selectNode(null);
@@ -196,6 +198,17 @@ describe("Phase 1 Workspace Graph", () => {
       }
       if (cmd === "scan_workspace") {
         return NESTED_RESULT;
+      }
+      if (cmd === "read_note") {
+        return {
+          relativePath: "Semester-1/Cpp/Introduction.md",
+          title: "Introduction",
+          content: "# Introduction\n",
+          revision: "sha256:intro-v1",
+          modifiedAt: 1733070000000,
+          byteLength: 15,
+          lineCount: 2,
+        };
       }
       throw new Error(`Unexpected command ${cmd}`);
     });
@@ -247,6 +260,9 @@ describe("Phase 1 Workspace Graph", () => {
     expect(
       screen.getByText("Semester-1/Cpp/Introduction.md"),
     ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId("note-save-status")).toHaveTextContent("Saved");
+    });
   });
 
   it("handles picker cancellation cleanly without error", async () => {
