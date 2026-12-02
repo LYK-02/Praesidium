@@ -35,10 +35,10 @@ Documentation status is complete; implementation status is not implied. Update c
 - [x] Missing/duplicate target tests.
 
 ## Phase 5 — Brainstorm
-- [ ] Versioned JSON schema.
-- [ ] CRUD, four columns, ordering.
-- [ ] Accessible movement.
-- [ ] Persistence and malformed-file recovery tests.
+- [x] Versioned JSON schema.
+- [x] CRUD, four columns, ordering.
+- [x] Accessible movement.
+- [x] Persistence and malformed-file recovery tests.
 
 ## Phase 6 — Promotion
 - [ ] Decide post-promotion behaviour.

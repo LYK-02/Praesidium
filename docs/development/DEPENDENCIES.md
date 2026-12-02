@@ -12,6 +12,7 @@
 | `react` / `react-dom` | `19.3.1` | UI | Component rendering |
 | `zustand` | `5.1.0` | State | `workspaceStore`, `graphStore`, `editorStore`, and `uiStore` boundaries |
 | `@codemirror/view` / `@codemirror/state` / `@codemirror/lang-markdown` / `@codemirror/commands` / `@codemirror/language` / `@codemirror/search` / `@lezer/highlight` | `6.44.2` / `6.7.6` / `6.5.3` / `6.11.2` / `6.13.1` / `6.7.3` / `1.2.5` | Editor | Local Markdown editing tied to `DESIGN_SYSTEM.md` tokens |
+| `@dnd-kit/core` / `@dnd-kit/sortable` / `@dnd-kit/utilities` | `6.3.1` / `10.0.0` / `3.2.2` | Board | Drag-and-drop card reordering and column movement alongside accessible keyboard/button controls (MIT) |
 | `marked` / `dompurify` | `18.4.0` / `3.5.0` | Preview | Offline Markdown rendering and strict HTML/URL XSS sanitization |
 | `pixi.js` | `8.23.0` | Graph | WebGL/WebGPU canvas rendering |
 | `d3-force` / `@types/d3-force` | `3.0.1` / `3.0.10` | Graph | Deterministic settled node positioning |
@@ -24,7 +25,6 @@
 | Package / tool | Phase | Area | Reason |
 |---|---|---|---|
 | `Framer Motion` | Phase 8 | UI | Component transitions |
-| `dnd-kit` | Phase 5 | Board | Card movement |
 
 ## Policy
 Before adding a package, identify the need, check existing capabilities, review maintenance/license/security/platform support, measure runtime cost, update lockfile/docs, and add tests.

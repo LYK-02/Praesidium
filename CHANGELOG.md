@@ -2,6 +2,19 @@
 
 This file tracks project/documentation changes, not proof of shipped application features.
 
+## Unreleased — Phase 5: Per-subject brainstorm boards, persistence & recovery
+- **Rust brainstorm schema, persistence & recovery**:
+  - Added `src-tauri/src/brainstorm/{mod,models,validator,service}.rs` and `src-tauri/src/commands/brainstorm.rs` (`load_brainstorm`, `save_brainstorm`, `recover_brainstorm`) registered in `src-tauri/src/lib.rs`.
+  - Implemented strict `schemaVersion: 1` JSON validation (RFC 3339 timestamps, unique card IDs, non-empty bounded text/tags, finite ordering, safe workspace-relative `.md` `promotedNotePath` check), SHA-256 revision conflict detection, atomic dot-temp writes, and explicit `brainstorm.corrupt-*.json` backup recovery while refusing to rewrite unsupported schema versions (`E-16`, `E-17`, `E-18`).
+  - Extended `src-tauri/src/watcher/{models,classifier}.rs` with `is_brainstorm` change tracking so external edits/removals of `brainstorm.json` emit `workspace_changed` without triggering full graph rescans.
+  - Added malformed fixture `tests/fixtures/malformed-brainstorm/Semester-1/Cpp/brainstorm.json` and Rust integration tests in `src-tauri/tests/brainstorm_io.rs`.
+- **Frontend brainstorm board UI, store & accessible movement**:
+  - Installed `@dnd-kit/core@6.3.1`, `@dnd-kit/sortable@10.0.0`, and `@dnd-kit/utilities@3.2.2` (MIT) and built `src/features/brainstorm/{types,brainstormClient,boardOperations,BrainstormBoard,BrainstormColumn,BrainstormCardItem}.*`, `src/state/brainstormStore.ts`, and `src/state/uiStore.ts` (`subjectContextTab`).
+  - Integrated four-column board (`Raw`, `Exploring`, `Decided`, `Done`) with drag-and-drop plus accessible column `<select>` and directional move buttons (`←`/`↑`/`↓`/`→`), two-step delete/recovery confirmations, conflict/missing/read-only preservation, and unsaved-board navigation guards across `WorkspaceShell.tsx`, `UnsavedChangesModal.tsx`, and `App.css`.
+  - Added Vitest unit and UI tests in `tests/unit/BrainstormBoard.test.tsx`.
+- **Governance & tracker**:
+  - Recorded `D-019` in `docs/project-management/DECISIONS.md`; updated `docs/development/DEPENDENCIES.md`, `docs/architecture/API_SPECIFICATION.md`, `docs/design/VALIDATION_RULES.md`, `TASK_TRACKER.md`, and `MEMORY.md`.
+
 ## Unreleased — Phase 4: Wikilinks parser, resolver, typed graph edges & backlinks
 - **Rust wikilink parser & resolver (`c395e7c`)**:
   - Added deterministic Markdown wikilink parser and resolver under `src-tauri/src/wikilinks/` (`[[target]]`, `|Alias`, `#Heading`, workspace-relative paths) skipping fenced code blocks, inline code spans, backslash escapes, and `![[embeds]]`.

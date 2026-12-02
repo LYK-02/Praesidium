@@ -27,6 +27,21 @@ Newest entries first. Update this file **after every completed or paused task** 
 
 ---
 
+## 2026-12-02 12:55 IST (+0530) — Phase 5: Per-subject brainstorm boards, persistence & recovery
+- **Status:** done
+- **Who / Tool:** Antigravity coding agent (Gemini 4 Hydrogen; loaded `gravitas`, `skill-orchestrator`, `backend-architect`, `api-design-principles`, `backend-security-coder`, `error-handling-patterns`, `frontend-developer`, `unslop`, `test-automator`, `code-review-excellence`)
+- **What:**
+  - Rust backend & watcher: `src-tauri/src/brainstorm/{mod,models,validator,service}.rs`, `src-tauri/src/commands/{mod,brainstorm}.rs`, `src-tauri/src/lib.rs`, `src-tauri/src/watcher/{models,classifier}.rs`, `src-tauri/tests/brainstorm_io.rs`, `tests/fixtures/malformed-brainstorm/Semester-1/Cpp/brainstorm.json`.
+  - Frontend & tests: `package.json`, `package-lock.json` (`@dnd-kit/{core,sortable,utilities}`), `src/features/brainstorm/{types,brainstormClient,boardOperations,BrainstormBoard,BrainstormColumn,BrainstormCardItem}.*`, `src/features/watcher/types.ts`, `src/features/notes/UnsavedChangesModal.tsx`, `src/state/{brainstormStore,uiStore}.ts`, `src/components/WorkspaceShell.tsx`, `src/app/App.css`, `tests/unit/BrainstormBoard.test.tsx`.
+  - Governance & docs: `TASK_TRACKER.md`, `docs/project-management/DECISIONS.md` (`D-019`), `docs/development/DEPENDENCIES.md`, `docs/architecture/API_SPECIFICATION.md`, `docs/design/VALIDATION_RULES.md`, `CHANGELOG.md`, `MEMORY.md`.
+- **Why:** Complete `TASK_TRACKER.md` **Phase 5 — Brainstorm** (`D-005`, `D-019`, `F-05`, `PR-030`–`PR-034`, `E-16`–`E-18`) with safe versioned JSON persistence, accessible card movement, and non-destructive malformed/duplicate-ID/conflict recovery.
+- **How:** Implemented `schemaVersion: 1` `brainstorm.json` persistence (`load_brainstorm`, `save_brainstorm`, `recover_brainstorm`) enforcing workspace containment, RFC 3339 timestamps, unique card IDs, 5 MiB / 500-card / 4,000-char text / 20x48-char tag caps, safe `.md` `promotedNotePath` validation, SHA-256 revision conflict detection, atomic dot-temp writes, and explicit `brainstorm.corrupt-*.json` backup recovery while refusing to rewrite `BRAINSTORM_SCHEMA_UNSUPPORTED` (`E-17`). Extended watcher `classifier.rs` with `is_brainstorm` so external `brainstorm.json` edits emit `workspace_changed` without full graph rescans. Frontend pairs `@dnd-kit/core` + `@dnd-kit/sortable` (`PointerSensor` + `KeyboardSensor` on dedicated drag handles) with column `<select>` and directional (`←`/`↑`/`↓`/`→`) move buttons, serialized single-flight writes, read-only/conflict/missing error preservation, and `UnsavedChangesModal` navigation guards.
+- **Verification:** Re-verified after final code and doc edits: `npm run format:check` (exit 0), `npm run typecheck` (exit 0), `npm run lint` (exit 0), `npm test` (6 files, 27 tests passed, 0 failed), `npm run build` (exit 0), `cargo fmt --manifest-path src-tauri/Cargo.toml --check` (exit 0), `cargo clippy --manifest-path src-tauri/Cargo.toml --offline --all-targets -- -D warnings` (exit 0), `cargo test --manifest-path src-tauri/Cargo.toml --offline` (32 passed, 0 failed: 9 unit + 6 `brainstorm_io` + 3 `fixture_scan` + 7 `notes_io` + 4 `watcher_integration` + 3 `wikilinks_resolution`), and `npx tauri build --no-bundle -- --offline` (exit 0; built `src-tauri/target/release/praesidium`).
+- **Gotchas / Next:**
+  - `BrainstormCard` already carries `promotedNotePath: null` per `DATABASE_SCHEMA.md`, while the actual Promote-to-note workflow and post-promotion card behavior decision remain intentionally scoped to **Phase 6 — Promotion**.
+  - Single unsplit JS bundle (`dist/assets/index-CQF3oXSI.js`) is `1,300.48 kB` (`>500 kB` Vite chunk warning); defer code splitting to Phase 8.
+  - Next milestone: **Phase 6 — Promotion** (decide post-promotion card behavior, collision-safe creation, idempotent retry tests).
+
 ## 2026-12-02 12:12 IST (+0530) — Phase 4: Wikilinks parser, resolver, typed graph edges & backlinks
 - **Status:** done
 - **Who / Tool:** Antigravity Coding Agent / loaded `gravitas`, `skill-orchestrator`, `backend-architect`, `api-design-principles`, `architecture-patterns`, `error-handling-patterns`, `backend-security-coder`, `frontend-developer`, `frontend-security-coder`, `unslop`, `test-automator`, `code-review-excellence`
