@@ -1,13 +1,17 @@
 import { create } from "zustand";
 import type { GraphNode } from "../features/workspace/types";
 
+export type SubjectContextTab = "details" | "brainstorm";
+
 interface UiStoreState {
   sidebarOpen: boolean;
   contextOpen: boolean;
+  subjectContextTab: SubjectContextTab;
   expandedIds: Record<string, boolean>;
   warningsDismissed: boolean;
   toggleSidebar: () => void;
   toggleContext: () => void;
+  setSubjectContextTab: (tab: SubjectContextTab) => void;
   toggleExpanded: (nodeId: string) => void;
   seedExpandedDefaults: (nodes: GraphNode[]) => void;
   mergeExpandedDefaults: (nodes: GraphNode[]) => void;
@@ -19,12 +23,15 @@ interface UiStoreState {
 export const useUiStore = create<UiStoreState>((set) => ({
   sidebarOpen: true,
   contextOpen: true,
+  subjectContextTab: "details",
   expandedIds: { root: true },
   warningsDismissed: false,
 
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
 
   toggleContext: () => set((state) => ({ contextOpen: !state.contextOpen })),
+
+  setSubjectContextTab: (tab) => set({ subjectContextTab: tab }),
 
   toggleExpanded: (nodeId) =>
     set((state) => ({

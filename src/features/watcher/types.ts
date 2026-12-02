@@ -7,6 +7,7 @@ export interface WorkspaceChangeItem {
   relativePath: string;
   previousRelativePath?: string;
   isMarkdown: boolean;
+  isBrainstorm?: boolean;
   isDir: boolean;
 }
 

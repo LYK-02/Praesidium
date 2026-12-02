@@ -10,12 +10,14 @@ import { GraphCanvas } from "../features/graph/GraphCanvas";
 import { CreateNoteModal } from "../features/notes/CreateNoteModal";
 import { NotePanel } from "../features/notes/NotePanel";
 import { UnsavedChangesModal } from "../features/notes/UnsavedChangesModal";
+import { BrainstormBoard } from "../features/brainstorm/BrainstormBoard";
 import {
   getWatcherStatus,
   restartWatcher,
   subscribeToWorkspaceWatcher,
 } from "../features/watcher/watcherClient";
-import { useEditorStore } from "../state/editorStore";
+import { useBrainstormStore } from "../state/brainstormStore";
+import { useEditorStore, type PendingNavigation } from "../state/editorStore";
 import { useWorkspaceStore } from "../state/workspaceStore";
 import { useGraphStore } from "../state/graphStore";
 import { useUiStore } from "../state/uiStore";
@@ -65,6 +67,8 @@ export function WorkspaceShell() {
   );
   const [createModal, setCreateModal] =
     useState<CreateModalDraft>(CLOSED_CREATE_MODAL);
+  const [pendingBoardNav, setPendingBoardNav] =
+    useState<PendingNavigation | null>(null);
 
   const workspace = useWorkspaceStore((s) => s.workspace);
   const scanStatus = useWorkspaceStore((s) => s.scanStatus);
@@ -93,15 +97,23 @@ export function WorkspaceShell() {
 
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const contextOpen = useUiStore((s) => s.contextOpen);
+  const subjectContextTab = useUiStore((s) => s.subjectContextTab);
   const expandedIds = useUiStore((s) => s.expandedIds);
   const warningsDismissed = useUiStore((s) => s.warningsDismissed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const toggleContext = useUiStore((s) => s.toggleContext);
+  const setSubjectContextTab = useUiStore((s) => s.setSubjectContextTab);
   const toggleExpanded = useUiStore((s) => s.toggleExpanded);
   const seedExpandedDefaults = useUiStore((s) => s.seedExpandedDefaults);
   const mergeExpandedDefaults = useUiStore((s) => s.mergeExpandedDefaults);
   const expandAncestors = useUiStore((s) => s.expandAncestors);
   const dismissWarnings = useUiStore((s) => s.dismissWarnings);
+
+  const brainstormSubjectPath = useBrainstormStore(
+    (s) => s.subjectRelativePath,
+  );
+  const brainstormStatus = useBrainstormStore((s) => s.status);
+  const resetBrainstorm = useBrainstormStore((s) => s.reset);
 
   const activeRelativePath = useEditorStore((s) => s.activeRelativePath);
   const activeTitle = useEditorStore((s) => s.activeTitle);
@@ -170,14 +182,24 @@ export function WorkspaceShell() {
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-        const state = useEditorStore.getState();
-        if (state.activeRelativePath) {
+        const editorState = useEditorStore.getState();
+        if (editorState.activeRelativePath) {
           event.preventDefault();
-          void state.saveNote().then((ok) => {
+          void editorState.saveNote().then((ok) => {
             if (ok) {
               void handleRefresh({ silent: true });
             }
           });
+          return;
+        }
+        const boardState = useBrainstormStore.getState();
+        if (
+          useUiStore.getState().subjectContextTab === "brainstorm" &&
+          boardState.subjectRelativePath &&
+          boardState.hasUnsavedChanges()
+        ) {
+          event.preventDefault();
+          void boardState.retrySave();
         }
       }
     };
@@ -209,6 +231,20 @@ export function WorkspaceShell() {
                 );
             }
           });
+        void useBrainstormStore
+          .getState()
+          .applyExternalWorkspaceChanges(event)
+          .then((renamedDirId) => {
+            if (renamedDirId) {
+              useGraphStore.getState().selectNode(renamedDirId);
+              useUiStore
+                .getState()
+                .expandAncestors(
+                  renamedDirId,
+                  useWorkspaceStore.getState().nodes,
+                );
+            }
+          });
       },
       onWatcherStatusChanged: (status) => {
         useWorkspaceStore.getState().setWatcherStatus(status);
@@ -231,6 +267,8 @@ export function WorkspaceShell() {
     const res = await chooseWorkspace();
     if (res) {
       resetEditor();
+      resetBrainstorm();
+      setSubjectContextTab("details");
       seedExpandedDefaults(res.nodes);
       selectNode("root");
       resetCamera();
@@ -239,6 +277,8 @@ export function WorkspaceShell() {
   }, [
     chooseWorkspace,
     resetEditor,
+    resetBrainstorm,
+    setSubjectContextTab,
     seedExpandedDefaults,
     selectNode,
     resetCamera,
@@ -247,6 +287,10 @@ export function WorkspaceShell() {
 
   const handleChooseWorkspace = async () => {
     if (!requestWorkspaceSwitch()) {
+      return;
+    }
+    if (useBrainstormStore.getState().hasUnsavedChanges()) {
+      setPendingBoardNav({ kind: "switch_workspace" });
       return;
     }
     await performChooseWorkspace();
@@ -266,7 +310,7 @@ export function WorkspaceShell() {
     }
   }, [workspace, setWatcherStatus]);
 
-  const handleSelectNode = (nodeId: string) => {
+  const executeSelectNode = (nodeId: string) => {
     const node = nodes.find((n) => n.id === nodeId);
     if (node?.type === "note" && workspace) {
       const editorState = useEditorStore.getState();
@@ -292,6 +336,28 @@ export function WorkspaceShell() {
 
     selectNode(nodeId);
     expandAncestors(nodeId, nodes);
+  };
+
+  const handleSelectNode = (nodeId: string) => {
+    const node = nodes.find((n) => n.id === nodeId);
+    const boardState = useBrainstormStore.getState();
+    const leavingDirtyBoard =
+      boardState.hasUnsavedChanges() &&
+      boardState.subjectRelativePath !== null &&
+      (node?.type === "note" ||
+        node?.relativePath !== boardState.subjectRelativePath);
+
+    if (leavingDirtyBoard && workspace) {
+      setPendingBoardNav({
+        kind: "open_note",
+        workspaceId: workspace.id,
+        targetRelativePath: node?.relativePath ?? "",
+        targetNodeId: nodeId,
+      });
+      return;
+    }
+
+    executeSelectNode(nodeId);
   };
 
   const selectedNode = useMemo(
@@ -321,6 +387,16 @@ export function WorkspaceShell() {
     const targetFolder = overrides?.folderRelativePath ?? defaultCreateFolder;
     const isSaveAsRecovery = Boolean(overrides?.initialContent);
     if (!isSaveAsRecovery && !requestCreateNote(targetFolder)) {
+      return;
+    }
+    if (
+      !isSaveAsRecovery &&
+      useBrainstormStore.getState().hasUnsavedChanges()
+    ) {
+      setPendingBoardNav({
+        kind: "create_note",
+        folderRelativePath: targetFolder,
+      });
       return;
     }
     setCreateModal({
@@ -384,10 +460,51 @@ export function WorkspaceShell() {
   };
 
   const handleSaveAndContinuePending = async () => {
+    if (pendingBoardNav) {
+      const ok = await useBrainstormStore.getState().retrySave();
+      if (!ok) {
+        return;
+      }
+      const next = pendingBoardNav;
+      setPendingBoardNav(null);
+      if (next.kind === "open_note") {
+        executeSelectNode(next.targetNodeId);
+      } else if (next.kind === "switch_workspace") {
+        await performChooseWorkspace();
+      } else if (next.kind === "create_note") {
+        setCreateModal({
+          open: true,
+          folderRelativePath: next.folderRelativePath,
+          initialTitle: "",
+          initialContent: "",
+          heading: "New Markdown note",
+        });
+      }
+      return;
+    }
     await finishPendingNavigation(await saveAndExecutePending());
   };
 
   const handleDiscardAndContinuePending = async () => {
+    if (pendingBoardNav) {
+      const next = pendingBoardNav;
+      setPendingBoardNav(null);
+      resetBrainstorm();
+      if (next.kind === "open_note") {
+        executeSelectNode(next.targetNodeId);
+      } else if (next.kind === "switch_workspace") {
+        await performChooseWorkspace();
+      } else if (next.kind === "create_note") {
+        setCreateModal({
+          open: true,
+          folderRelativePath: next.folderRelativePath,
+          initialTitle: "",
+          initialContent: "",
+          heading: "New Markdown note",
+        });
+      }
+      return;
+    }
     await finishPendingNavigation(await discardAndExecutePending());
   };
 
@@ -451,6 +568,51 @@ export function WorkspaceShell() {
 
   const isNoteSelected = Boolean(effectiveNoteNode);
 
+  const canHaveBrainstorm = useMemo(() => {
+    if (!workspace || !selectedNode) {
+      return false;
+    }
+    if (selectedNode.type === "subject") {
+      return true;
+    }
+    if (selectedNode.type === "semester") {
+      return !nodes.some(
+        (n) =>
+          n.parentId === selectedNode.id &&
+          (n.type === "subject" || n.type === "semester"),
+      );
+    }
+    return false;
+  }, [workspace, selectedNode, nodes]);
+
+  const subjectChildNotes = useMemo(() => {
+    if (!selectedNode) {
+      return [];
+    }
+    return nodes.filter(
+      (n) => n.parentId === selectedNode.id && n.type === "note",
+    );
+  }, [nodes, selectedNode]);
+
+  const isBoardActive = Boolean(
+    canHaveBrainstorm && subjectContextTab === "brainstorm" && !isNoteSelected,
+  );
+
+  const effectiveModalPending = pendingNavigation ?? pendingBoardNav;
+  const modalSourceKind: "note" | "board" = pendingNavigation
+    ? "note"
+    : "board";
+  const modalSubjectTitle =
+    brainstormSubjectPath?.split("/").pop() ?? "subject";
+  const modalBoardStatus =
+    brainstormStatus === "conflict"
+      ? "conflict"
+      : brainstormStatus === "missing"
+        ? "missing"
+        : brainstormStatus === "saving"
+          ? "saving"
+          : "dirty";
+
   return (
     <div className="shell-root">
       <header className="shell-header">
@@ -506,10 +668,14 @@ export function WorkspaceShell() {
             {contextOpen
               ? isNoteSelected
                 ? "Hide editor"
-                : "Hide details"
+                : isBoardActive
+                  ? "Hide board"
+                  : "Hide details"
               : isNoteSelected
                 ? "Show editor"
-                : "Show details"}
+                : isBoardActive
+                  ? "Show board"
+                  : "Show details"}
           </button>
         </div>
       </header>
@@ -767,9 +933,19 @@ export function WorkspaceShell() {
         {contextOpen && (
           <aside
             id="praesidium-context-panel"
-            className={`shell-context${isNoteSelected ? " is-note-active" : ""}`}
+            className={`shell-context${
+              isNoteSelected
+                ? " is-note-active"
+                : isBoardActive
+                  ? " is-board-active"
+                  : ""
+            }`}
             aria-label={
-              isNoteSelected ? "Note editor panel" : "Context inspector"
+              isNoteSelected
+                ? "Note editor panel"
+                : isBoardActive
+                  ? "Subject brainstorm board"
+                  : "Context inspector"
             }
           >
             {effectiveNoteNode ? (
@@ -801,65 +977,163 @@ export function WorkspaceShell() {
                 }
               />
             ) : selectedNode ? (
-              <section className="panel-section">
-                <h2 className="section-heading">Selected entity</h2>
-                {hasUnsavedDraft && (
-                  <div className="inline-notice row-between" role="status">
-                    <span>Unsaved edits in {activeTitle ?? "note"}</span>
+              isBoardActive && workspace ? (
+                <div className="subject-board-container">
+                  <div className="subject-tab-bar">
+                    <div
+                      className="segmented-control"
+                      role="tablist"
+                      aria-label="Subject view mode"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={false}
+                        className="segment-button"
+                        onClick={() => setSubjectContextTab("details")}
+                      >
+                        Details
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={true}
+                        className="segment-button is-active"
+                        onClick={() => setSubjectContextTab("brainstorm")}
+                      >
+                        Brainstorm
+                      </button>
+                    </div>
+                  </div>
+                  <BrainstormBoard
+                    key={`${workspace.id}:${selectedNode.relativePath}`}
+                    workspaceId={workspace.id}
+                    subjectNode={selectedNode}
+                    onBackToDetails={() => setSubjectContextTab("details")}
+                  />
+                </div>
+              ) : (
+                <section className="panel-section">
+                  {canHaveBrainstorm && (
+                    <div className="subject-tab-bar-inline">
+                      <div
+                        className="segmented-control"
+                        role="tablist"
+                        aria-label="Subject view mode"
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={true}
+                          className="segment-button is-active"
+                          onClick={() => setSubjectContextTab("details")}
+                        >
+                          Details
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={false}
+                          className="segment-button"
+                          onClick={() => setSubjectContextTab("brainstorm")}
+                        >
+                          Brainstorm
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <h2 className="section-heading">Selected entity</h2>
+                  {hasUnsavedDraft && (
+                    <div className="inline-notice row-between" role="status">
+                      <span>Unsaved edits in {activeTitle ?? "note"}</span>
+                      <button
+                        type="button"
+                        className="shell-button"
+                        onClick={handleReturnToEditedNote}
+                      >
+                        Resume note
+                      </button>
+                    </div>
+                  )}
+                  <dl className="meta-list">
+                    <div className="meta-row">
+                      <dt>Name</dt>
+                      <dd>{selectedNode.name}</dd>
+                    </div>
+                    <div className="meta-row">
+                      <dt>Type</dt>
+                      <dd className="mono">{selectedNode.type}</dd>
+                    </div>
+                    <div className="meta-row">
+                      <dt>Path</dt>
+                      <dd className="mono">
+                        {selectedNode.relativePath || "/"}
+                      </dd>
+                    </div>
+                    <div className="meta-row">
+                      <dt>Children</dt>
+                      <dd className="mono">{childCount}</dd>
+                    </div>
+                    <div className="meta-row">
+                      <dt>Modified</dt>
+                      <dd>{formatModified(selectedNode.modifiedAt)}</dd>
+                    </div>
+                  </dl>
+                  {canHaveBrainstorm && (
                     <button
                       type="button"
-                      className="shell-button"
-                      onClick={handleReturnToEditedNote}
+                      className="primary-button full-width"
+                      onClick={() => setSubjectContextTab("brainstorm")}
                     >
-                      Resume note
+                      Open brainstorm
                     </button>
-                  </div>
-                )}
-                <dl className="meta-list">
-                  <div className="meta-row">
-                    <dt>Name</dt>
-                    <dd>{selectedNode.name}</dd>
-                  </div>
-                  <div className="meta-row">
-                    <dt>Type</dt>
-                    <dd className="mono">{selectedNode.type}</dd>
-                  </div>
-                  <div className="meta-row">
-                    <dt>Path</dt>
-                    <dd className="mono">{selectedNode.relativePath || "/"}</dd>
-                  </div>
-                  <div className="meta-row">
-                    <dt>Children</dt>
-                    <dd className="mono">{childCount}</dd>
-                  </div>
-                  <div className="meta-row">
-                    <dt>Modified</dt>
-                    <dd>{formatModified(selectedNode.modifiedAt)}</dd>
-                  </div>
-                </dl>
-                {workspace && (
-                  <button
-                    type="button"
-                    className="shell-button full-width"
-                    onClick={() =>
-                      openCreateModal({
-                        folderRelativePath:
-                          selectedNode.type === "root"
-                            ? ""
-                            : selectedNode.relativePath,
-                      })
-                    }
-                  >
-                    New note in {selectedNode.name}
-                  </button>
-                )}
-                {selectedNode.duplicateTitle && (
-                  <p className="inline-notice">
-                    Duplicate note title detected; identified uniquely by
-                    relative path.
-                  </p>
-                )}
-              </section>
+                  )}
+                  {workspace && (
+                    <button
+                      type="button"
+                      className="shell-button full-width"
+                      onClick={() =>
+                        openCreateModal({
+                          folderRelativePath:
+                            selectedNode.type === "root"
+                              ? ""
+                              : selectedNode.relativePath,
+                        })
+                      }
+                    >
+                      New note in {selectedNode.name}
+                    </button>
+                  )}
+                  {canHaveBrainstorm && subjectChildNotes.length > 0 && (
+                    <div className="subject-notes-summary">
+                      <h3 className="connections-subheading">
+                        Notes in {selectedNode.name} ({subjectChildNotes.length}
+                        )
+                      </h3>
+                      <ul className="connections-list">
+                        {subjectChildNotes.map((noteNode) => (
+                          <li key={noteNode.id} className="connections-row">
+                            <button
+                              type="button"
+                              className="connection-link-btn"
+                              onClick={() => handleSelectNode(noteNode.id)}
+                            >
+                              <span>{noteNode.name}</span>
+                              <span className="mono connection-meta">.md</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {selectedNode.duplicateTitle && (
+                    <p className="inline-notice">
+                      Duplicate note title detected; identified uniquely by
+                      relative path.
+                    </p>
+                  )}
+                </section>
+              )
             ) : (
               <section className="panel-section">
                 <h2 className="section-heading">Shell status</h2>
@@ -945,12 +1219,19 @@ export function WorkspaceShell() {
       )}
 
       <UnsavedChangesModal
-        pending={pendingNavigation}
-        noteTitle={activeTitle}
-        editorStatus={editorStatus}
+        pending={effectiveModalPending}
+        noteTitle={pendingNavigation ? activeTitle : modalSubjectTitle}
+        editorStatus={pendingNavigation ? editorStatus : modalBoardStatus}
+        sourceKind={modalSourceKind}
         onSaveAndContinue={handleSaveAndContinuePending}
         onDiscardAndContinue={handleDiscardAndContinuePending}
-        onCancel={clearPendingNavigation}
+        onCancel={() => {
+          if (pendingBoardNav) {
+            setPendingBoardNav(null);
+          } else {
+            clearPendingNavigation();
+          }
+        }}
       />
     </div>
   );
