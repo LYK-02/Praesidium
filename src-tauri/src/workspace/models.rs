@@ -5,6 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 
 use crate::error::AppError;
+use crate::wikilinks::models::NoteLinkItem;
 
 /// Entity classification matching `docs/architecture/DATABASE_SCHEMA.md`.
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
@@ -77,6 +78,7 @@ pub struct WorkspaceScanResult {
     pub workspace: WorkspaceDescriptor,
     pub nodes: Vec<GraphNode>,
     pub edges: Vec<GraphEdge>,
+    pub wikilinks: Vec<NoteLinkItem>,
     pub warnings: Vec<ScanWarning>,
     pub total_folders: usize,
     pub total_notes: usize,

@@ -5,6 +5,10 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::error::AppError;
+use crate::notes::service::MAX_NOTE_BYTES;
+use crate::wikilinks::resolver::{
+    normalize_link_query, resolve_workspace_wikilinks, NoteTargetEntry,
+};
 use crate::workspace::models::{
     EdgeType, GraphEdge, GraphNode, NodeType, ScanWarning, WorkspaceDescriptor, WorkspaceScanResult,
 };
@@ -74,6 +78,7 @@ pub fn scan_workspace_root(
     }];
     let mut edges = Vec::new();
     let mut warnings = Vec::new();
+    let mut note_targets: Vec<NoteTargetEntry> = Vec::new();
 
     let mut queue = VecDeque::new();
     queue.push_back(PendingDir {
@@ -251,8 +256,8 @@ pub fn scan_workspace_root(
 
                 nodes.push(GraphNode {
                     id: node_id.clone(),
-                    relative_path: rel_path,
-                    name: stem,
+                    relative_path: rel_path.clone(),
+                    name: stem.clone(),
                     node_type: NodeType::Note,
                     parent_id: Some(current.parent_id.clone()),
                     modified_at,
@@ -261,8 +266,54 @@ pub fn scan_workspace_root(
                 edges.push(GraphEdge {
                     id: format!("hier:{}->{node_id}", current.parent_id),
                     source_id: current.parent_id.clone(),
-                    target_id: node_id,
+                    target_id: node_id.clone(),
                     edge_type: EdgeType::Hierarchy,
+                });
+
+                let note_content = if meta.len() > MAX_NOTE_BYTES {
+                    warnings.push(ScanWarning {
+                        code: "NOTE_TOO_LARGE".to_string(),
+                        message: "Skipped wikilink parsing for note exceeding 10 MiB limit."
+                            .to_string(),
+                        relative_path: Some(rel_path.clone()),
+                    });
+                    String::new()
+                } else {
+                    match fs::read(&abs_path) {
+                        Ok(bytes) => match String::from_utf8(bytes) {
+                            Ok(text) => text,
+                            Err(_) => {
+                                warnings.push(ScanWarning {
+                                    code: "INVALID_UTF8".to_string(),
+                                    message: "Skipped wikilink parsing for non-UTF-8 note file."
+                                        .to_string(),
+                                    relative_path: Some(rel_path.clone()),
+                                });
+                                String::new()
+                            }
+                        },
+                        Err(err) => {
+                            let code = if err.kind() == ErrorKind::PermissionDenied {
+                                "CHILD_ACCESS_DENIED"
+                            } else {
+                                "CHILD_READ_FAILED"
+                            };
+                            warnings.push(ScanWarning {
+                                code: code.to_string(),
+                                message: format!("Unable to read note for wikilinks: {err}"),
+                                relative_path: Some(rel_path.clone()),
+                            });
+                            String::new()
+                        }
+                    }
+                };
+
+                note_targets.push(NoteTargetEntry {
+                    node_id,
+                    relative_path: rel_path.clone(),
+                    stem_no_ext: normalize_link_query(&rel_path),
+                    title: stem,
+                    content: note_content,
                 });
 
                 total_notes += 1;
@@ -289,6 +340,9 @@ pub fn scan_workspace_root(
         }
     }
 
+    let (wikilink_edges, wikilinks) = resolve_workspace_wikilinks(&note_targets);
+    edges.extend(wikilink_edges);
+
     on_progress(total_folders, total_notes);
 
     Ok(WorkspaceScanResult {
@@ -299,6 +353,7 @@ pub fn scan_workspace_root(
         },
         nodes,
         edges,
+        wikilinks,
         warnings,
         total_folders,
         total_notes,

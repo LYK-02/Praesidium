@@ -421,7 +421,9 @@ pub fn flush_debounced_batch(
         );
     }
 
-    let scan = if requires_workspace_rescan(&changes, overflow_rescan) {
+    let should_rescan = requires_workspace_rescan(&changes, overflow_rescan)
+        || changes.iter().any(|c| c.is_markdown);
+    let scan = if should_rescan {
         match scan_workspace_root(canonical_root, workspace_id, workspace_name, &mut |_, _| {}) {
             Ok(res) => Some(res),
             Err(AppError { code, message, .. }) => {

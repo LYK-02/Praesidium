@@ -2,6 +2,7 @@ pub mod commands;
 pub mod error;
 pub mod notes;
 pub mod watcher;
+pub mod wikilinks;
 pub mod workspace;
 
 use commands::notes::{create_note, read_note, write_note};
