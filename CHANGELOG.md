@@ -2,6 +2,16 @@
 
 This file tracks project/documentation changes, not proof of shipped application features.
 
+## Unreleased — UI Polish (/unslop): Bastion wordmark, 4px rhythm, semantic tokens & architectural SVG icons (`8100f0f`)
+- **Wordmark & UI icons (`src/components/BrandMark.tsx`, `WorkspaceShell.tsx`, `SidebarTree.tsx`, `GraphCanvas.tsx`, `BrainstormCardItem.tsx`, `BrainstormColumn.tsx`)**:
+  - Replaced tracked uppercase header text (`PRAESIDIUM`) with the outlined geometric `BastionWordmark` SVG matching `assets/brand/lockups/praesidium-wordmark-dark.svg` and replaced the bordered header status pill with quiet divider-separated tabular metadata.
+  - Replaced raw Unicode chevrons, arrows, and `+`/`-` control characters with crisp `1.5`-stroke geometric SVG glyphs (`ChevronRightIcon`, `PlusIcon`, `MinusIcon`, `ArrowDirectionIcon`), added a quiet `live-watch-dot` status indicator and right-aligned tabular note count in `Hierarchy`, and added a live zoom percentage readout (`100%`) in `GraphCanvas`.
+- **Spacing, radii, semantic color & motion (`src/styles/tokens.css`, `src/app/App.css`, `src/features/notes/`)**:
+  - Aligned sidebar/panel padding, row heights (`32px` tree rows, `32px` standard inputs/buttons, `24px` board compact actions), tree indents (`12px` steps), and nested corner radii (`--radius-lg` `12px` → `--radius-md` `8px` → `--radius-xs` `4px`) to a 4px grid.
+  - Added toned `--positive`, `--warning`, `--danger`, and `--border-subtle` tokens so `--accent` (`#9db4ff`) remains exclusive to selection, focus, and wikilinks while conflicts, warnings, and destructive actions stay legible; enforced `tabular-nums`, refined placeholder contrast, unified calm `cubic-bezier(0.22, 1, 0.36, 1)` transitions (respecting `prefers-reduced-motion`), and removed trailing periods from non-test short captions.
+- **Tests & design governance**:
+  - Extended `tests/unit/WorkspaceShell.test.tsx` and `tests/unit/WorkspaceGraph.test.tsx` to verify the outlined wordmark SVG and tabular zoom toolbar controls; updated `docs/design/DESIGN_SYSTEM.md` and recorded `D-023` in `docs/project-management/DECISIONS.md`.
+
 ## Unreleased — Phase 7: Search, command palette, quick capture & subject export
 - **Search & Export inclusion decisions (`D-021`, `D-022`)**:
   - Resolved `KNOWN_ISSUES.md` #6/#7 and closed the `Subject export inclusion rules` open decision in `docs/project-management/DECISIONS.md`.

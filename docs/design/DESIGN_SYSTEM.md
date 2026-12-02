@@ -10,15 +10,19 @@ Praesidium uses a restrained grey-and-black interface: quiet, precise, spacious,
   --surface: #121214;
   --raised: #1a1a1d;
   --border: #26262a;
+  --border-subtle: rgba(236, 236, 240, 0.08);
   --muted: #4a4a52;
   --grey: #8a8a93;
   --light: #c9c9d0;
   --text: #ececf0;
   --accent: #9db4ff;
+  --positive: #5fb88a;
+  --warning: #d4aa6a;
+  --danger: #df7878;
   --glow: rgba(255,255,255,0.12);
 }
 ```
-Use background for app canvas, surface for panels, raised for cards/nodes, border for separators/idle edges, grey for secondary text, light for active emphasis, and accent only for selected/focus states.
+Use background for app canvas, surface for panels, raised for cards/nodes, border/border-subtle for separators/idle edges, grey for secondary text, light for active emphasis, and accent only for selected/focus states. Muted semantic tokens (`--positive`, `--warning`, `--danger`) pair with explicit text/labels so watch health, warnings, and conflicts/errors never overload `--accent` or encode status by color alone. Maintain a 4px spacing scale, nested corner radii (`--radius-xs` 4px, `--radius-sm` 6px, `--radius-md` 8px, `--radius-lg` 12px), tabular numerals (`tabular-nums`), weights 400–500 in UI chrome, and the calm ease-out curve (`cubic-bezier(0.22, 1, 0.36, 1)`).
 
 ## Typography
 Inter or Geist for UI, pending packaging validation. JetBrains Mono for code and optional technical note text. Keep a restrained scale and readable line lengths.
