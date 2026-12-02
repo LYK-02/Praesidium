@@ -49,6 +49,9 @@ interface BrainstormColumnProps {
     targetColumn: BrainstormColumn,
   ) => Promise<void>;
   onMoveStep: (cardId: string, direction: MoveDirection) => Promise<void>;
+  onRequestPromote?: (card: BrainstormCard) => void;
+  onOpenPromotedNote?: (relativePath: string) => void;
+  promotingCardId?: string | null;
   onDraftActiveChange: (hasDraft: boolean) => void;
 }
 
@@ -67,6 +70,9 @@ export function BrainstormColumnPane({
   onDeleteCard,
   onMoveColumn,
   onMoveStep,
+  onRequestPromote,
+  onOpenPromotedNote,
+  promotingCardId = null,
   onDraftActiveChange,
 }: BrainstormColumnProps) {
   const [text, setText] = useState("");
@@ -240,6 +246,9 @@ export function BrainstormColumnPane({
               onDelete={onDeleteCard}
               onMoveColumn={onMoveColumn}
               onMoveStep={onMoveStep}
+              onRequestPromote={onRequestPromote}
+              onOpenPromotedNote={onOpenPromotedNote}
+              promoting={promotingCardId === card.id}
               onEditOpenChange={onDraftActiveChange}
             />
           ))}

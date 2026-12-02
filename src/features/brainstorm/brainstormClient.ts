@@ -5,6 +5,8 @@ import type {
   BrainstormBoard,
   BrainstormDocument,
   BrainstormRecoveryMode,
+  PromoteCardInput,
+  PromoteCardResult,
   RecoverBrainstormResult,
   SaveBrainstormResult,
 } from "./types";
@@ -68,6 +70,25 @@ export async function recoverBrainstorm(
       workspaceId,
       subjectRelativePath,
       mode,
+    });
+  } catch (err) {
+    throw normalizeAppError(err, "DISK_WRITE_FAILED");
+  }
+}
+
+/** Promote a brainstorm card into a collision-safe Markdown note and mark it Done idempotently. */
+export async function promoteBrainstormCard(
+  workspaceId: string,
+  input: PromoteCardInput,
+): Promise<PromoteCardResult> {
+  const runtimeErr = assertDesktopRuntime();
+  if (runtimeErr) {
+    throw runtimeErr;
+  }
+  try {
+    return await invoke<PromoteCardResult>("promote_brainstorm_card", {
+      workspaceId,
+      input,
     });
   } catch (err) {
     throw normalizeAppError(err, "DISK_WRITE_FAILED");

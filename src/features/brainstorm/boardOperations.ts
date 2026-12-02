@@ -302,3 +302,44 @@ export function boardsCardsEqual(
   }
   return true;
 }
+
+/** Derive a safe, concise Markdown note title suggestion from a brainstorm card's text. */
+export function suggestNoteTitleFromCard(rawText: string): string {
+  const firstLine =
+    rawText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => line.length > 0) ?? "";
+
+  const withoutHeading = firstLine.replace(/^#+\s*/, "").trim();
+  const sanitized = withoutHeading
+    .replace(/[/\\:*?"<>|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\.+/, "")
+    .replace(/~+$/, "")
+    .trim();
+
+  if (!sanitized || sanitized === "." || sanitized === "..") {
+    return "Promoted Idea";
+  }
+  if (sanitized.length <= 64) {
+    return sanitized;
+  }
+  const clipped = sanitized.slice(0, 64);
+  const lastSpace = clipped.lastIndexOf(" ");
+  const boundary = lastSpace >= 24 ? clipped.slice(0, lastSpace) : clipped;
+  return boundary.trim() || "Promoted Idea";
+}
+
+/** Compose initial Markdown content preserving the card's text and tags cleanly. */
+export function buildPromotedNoteContent(
+  title: string,
+  card: Pick<BrainstormCard, "text" | "tags">,
+): string {
+  const cleanTitle = title.trim().replace(/\.md$/i, "") || "Promoted Idea";
+  const body = card.text.trim();
+  const tagsLine =
+    card.tags.length > 0 ? `\n\nTags: ${card.tags.join(", ")}\n` : "\n";
+  return `# ${cleanTitle}\n\n${body}${tagsLine}`;
+}

@@ -1,3 +1,5 @@
+import type { CreateNoteResult } from "../notes/types";
+
 export type BrainstormColumn = "raw" | "exploring" | "decided" | "done";
 
 export const BRAINSTORM_COLUMNS: readonly BrainstormColumn[] = [
@@ -58,5 +60,22 @@ export type BrainstormRecoveryMode =
 
 export interface RecoverBrainstormResult {
   backupRelativePath: string;
+  document: BrainstormDocument;
+}
+
+export interface PromoteCardInput {
+  subjectRelativePath: string;
+  cardId: string;
+  destinationFolderRelativePath: string;
+  title: string;
+  content: string;
+  expectedBoardRevision: string | null;
+}
+
+export interface PromoteCardResult {
+  alreadyPromoted: boolean;
+  noteRelativePath: string;
+  noteNodeId: string;
+  createdNote?: CreateNoteResult;
   document: BrainstormDocument;
 }

@@ -1009,7 +1009,27 @@ export function WorkspaceShell() {
                     key={`${workspace.id}:${selectedNode.relativePath}`}
                     workspaceId={workspace.id}
                     subjectNode={selectedNode}
+                    folders={folderNodes}
                     onBackToDetails={() => setSubjectContextTab("details")}
+                    onNotePromoted={async () => {
+                      await handleRefresh({ silent: true });
+                    }}
+                    onOpenPromotedNote={(noteRelativePath) => {
+                      const targetNodeId = `note:${noteRelativePath}`;
+                      selectNode(targetNodeId);
+                      expandAncestors(
+                        targetNodeId,
+                        useWorkspaceStore.getState().nodes,
+                      );
+                      if (!useUiStore.getState().contextOpen) {
+                        toggleContext();
+                      }
+                      void openNote(
+                        workspace.id,
+                        noteRelativePath,
+                        targetNodeId,
+                      );
+                    }}
                   />
                 </div>
               ) : (

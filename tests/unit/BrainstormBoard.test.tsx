@@ -11,20 +11,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
 import {
   addCardToBoard,
+  buildPromotedNoteContent,
   deleteCardFromBoard,
   getCardsForColumn,
   moveCardByStep,
   moveCardInBoard,
   parseTagsInput,
+  suggestNoteTitleFromCard,
   updateCardInBoard,
 } from "../../src/features/brainstorm/boardOperations";
 import type {
   BrainstormBoard,
   BrainstormDocument,
   BrainstormRecoveryMode,
+  PromoteCardInput,
+  PromoteCardResult,
   RecoverBrainstormResult,
   SaveBrainstormResult,
 } from "../../src/features/brainstorm/types";
+import type { NoteDocument } from "../../src/features/notes/types";
 import type { WorkspaceChangedEvent } from "../../src/features/watcher/types";
 import type { WorkspaceScanResult } from "../../src/features/workspace/types";
 import { useBrainstormStore } from "../../src/state/brainstormStore";
@@ -215,6 +220,19 @@ describe("Phase 5 Brainstorm pure operations", () => {
     cards = deleteCardFromBoard(cards, secondId);
     expect(cards).toHaveLength(1);
     expect(cards[0]?.text).toBe("First idea");
+
+    expect(suggestNoteTitleFromCard("## RAII / Smart: Pointers?")).toBe(
+      "RAII Smart Pointers",
+    );
+    expect(suggestNoteTitleFromCard("...")).toBe("Promoted Idea");
+    expect(
+      buildPromotedNoteContent("RAII Smart Pointers", {
+        text: "RAII owns resources cleanly.",
+        tags: ["cpp", "memory"],
+      }),
+    ).toBe(
+      "# RAII Smart Pointers\n\nRAII owns resources cleanly.\n\nTags: cpp, memory\n",
+    );
   });
 });
 
@@ -799,5 +817,283 @@ describe("Phase 5 Brainstorm Board UI & Persistence", () => {
     });
     expect(diskBoard.cards).toHaveLength(1);
     expect(diskBoard.cards[0]?.text).toBe("Preserved offline idea");
+  });
+
+  it("promotes a card collision-safely, moves it to Done, supports idempotent retry, and opens the promoted note", async () => {
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+
+    const notes = new Map<string, string>([
+      ["Semester-1/Cpp/Pointers.md", "# Pointers\nOriginal note.\n"],
+    ]);
+    let diskRev = "sha256:board-1";
+    let promoteCalls = 0;
+    let diskBoard: BrainstormBoard = {
+      schemaVersion: 1,
+      cards: [
+        {
+          id: "card-prom-1",
+          text: "Unique ownership with unique_ptr",
+          column: "decided",
+          tags: ["cpp", "memory"],
+          order: 0,
+          createdAt: "2026-12-01T12:00:00Z",
+          updatedAt: "2026-12-01T12:00:00Z",
+          promotedNotePath: null,
+        },
+      ],
+    };
+
+    const currentScan = (): WorkspaceScanResult => {
+      const dynamicNoteNodes = Array.from(notes.keys())
+        .filter((p) => p !== "Semester-1/Cpp/Pointers.md")
+        .map((relPath) => ({
+          id: `note:${relPath}`,
+          relativePath: relPath,
+          name: relPath.split("/").pop()?.replace(/\.md$/, "") ?? "Note",
+          type: "note" as const,
+          parentId: "dir:Semester-1/Cpp",
+          modifiedAt: 1733070005000,
+          duplicateTitle: false,
+        }));
+      const dynamicEdges = dynamicNoteNodes.map((n) => ({
+        id: `e-cpp-${n.id}`,
+        sourceId: "dir:Semester-1/Cpp",
+        targetId: n.id,
+        type: "hierarchy" as const,
+      }));
+      return {
+        ...FIXTURE_SCAN,
+        nodes: [...FIXTURE_SCAN.nodes, ...dynamicNoteNodes],
+        edges: [...FIXTURE_SCAN.edges, ...dynamicEdges],
+        totalNotes: FIXTURE_SCAN.totalNotes + dynamicNoteNodes.length,
+      };
+    };
+
+    invokeMock.mockImplementation(
+      async (cmd: string, args?: Record<string, unknown>) => {
+        if (cmd === "get_shell_info") {
+          return {
+            appName: "Praesidium",
+            version: "0.1.0",
+            platform: "linux",
+            arch: "x86_64",
+            offlineMode: true,
+            workspaceLoaded: false,
+          };
+        }
+        if (cmd === "select_workspace") {
+          return FIXTURE_SCAN.workspace;
+        }
+        if (cmd === "scan_workspace" || cmd === "refresh_workspace") {
+          return currentScan();
+        }
+        if (cmd === "get_watcher_status") {
+          return {
+            workspaceId: FIXTURE_SCAN.workspace.id,
+            health: "active",
+            updatedAt: Date.now(),
+          };
+        }
+        if (cmd === "load_brainstorm") {
+          return {
+            subjectRelativePath: "Semester-1/Cpp",
+            boardRelativePath: "Semester-1/Cpp/brainstorm.json",
+            existsOnDisk: true,
+            board: diskBoard,
+            revision: diskRev,
+          } satisfies BrainstormDocument;
+        }
+        if (cmd === "promote_brainstorm_card") {
+          promoteCalls += 1;
+          const input = args?.input as PromoteCardInput;
+          const card = diskBoard.cards.find((c) => c.id === input.cardId);
+          if (!card) {
+            throw {
+              code: "BRAINSTORM_CARD_NOT_FOUND",
+              message: "Card missing.",
+              recoverable: true,
+            };
+          }
+          if (card.promotedNotePath && notes.has(card.promotedNotePath)) {
+            return {
+              alreadyPromoted: true,
+              noteRelativePath: card.promotedNotePath,
+              noteNodeId: `note:${card.promotedNotePath}`,
+              document: {
+                subjectRelativePath: "Semester-1/Cpp",
+                boardRelativePath: "Semester-1/Cpp/brainstorm.json",
+                existsOnDisk: true,
+                board: diskBoard,
+                revision: diskRev,
+              },
+            } satisfies PromoteCardResult;
+          }
+
+          const targetPath = input.destinationFolderRelativePath
+            ? `${input.destinationFolderRelativePath}/${input.title}.md`
+            : `${input.title}.md`;
+
+          if (notes.has(targetPath)) {
+            throw {
+              code: "FILE_ALREADY_EXISTS",
+              message: `A note named \`${input.title}.md\` already exists in this folder.`,
+              path: targetPath,
+              recoverable: true,
+            };
+          }
+
+          notes.set(targetPath, input.content);
+          diskRev = "sha256:board-2";
+          diskBoard = {
+            schemaVersion: 1,
+            cards: diskBoard.cards.map((c) =>
+              c.id === card.id
+                ? {
+                    ...c,
+                    column: "done",
+                    order: 0,
+                    promotedNotePath: targetPath,
+                  }
+                : c,
+            ),
+          };
+          return {
+            alreadyPromoted: false,
+            noteRelativePath: targetPath,
+            noteNodeId: `note:${targetPath}`,
+            document: {
+              subjectRelativePath: "Semester-1/Cpp",
+              boardRelativePath: "Semester-1/Cpp/brainstorm.json",
+              existsOnDisk: true,
+              board: diskBoard,
+              revision: diskRev,
+            },
+          } satisfies PromoteCardResult;
+        }
+        if (cmd === "read_note") {
+          const rel = String(args?.relativePath ?? "");
+          const content = notes.get(rel);
+          if (content === undefined) {
+            throw {
+              code: "PATH_NOT_FOUND",
+              message: "Missing note.",
+              path: rel,
+              recoverable: true,
+            };
+          }
+          return {
+            relativePath: rel,
+            title: rel.split("/").pop()?.replace(/\.md$/, "") ?? "Note",
+            content,
+            revision: "sha256:note-1",
+            byteLength: content.length,
+            lineCount: content.split("\n").length,
+          } satisfies NoteDocument;
+        }
+        throw new Error(`Unexpected command ${cmd}`);
+      },
+    );
+
+    render(<App />);
+    const chooseBtn = screen.getAllByRole("button", {
+      name: "Choose workspace",
+    })[0];
+    if (!chooseBtn) {
+      throw new Error("Choose workspace button missing");
+    }
+    fireEvent.click(chooseBtn);
+    await waitFor(() => {
+      expect(screen.getByText("Cpp")).toBeInTheDocument();
+    });
+
+    const treeNav = screen.getByRole("navigation", { name: "Workspace tree" });
+    fireEvent.click(within(treeNav).getByRole("button", { name: "Cpp" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open brainstorm" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Unique ownership with unique_ptr"),
+      ).toBeInTheDocument();
+    });
+
+    // Open Promote modal on the Decided card.
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Promote idea: Unique ownership with unique_ptr",
+      }),
+    );
+    expect(screen.getByTestId("promote-card-modal")).toBeInTheDocument();
+
+    // 1. Collision (`Pointers.md` exists): modal stays open with FILE_ALREADY_EXISTS error.
+    fireEvent.change(screen.getByLabelText("Promoted note title"), {
+      target: { value: "Pointers" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Promote to note" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("promote-error-box")).toHaveTextContent(
+        "FILE_ALREADY_EXISTS",
+      );
+    });
+    expect(notes.get("Semester-1/Cpp/Pointers.md")).toBe(
+      "# Pointers\nOriginal note.\n",
+    );
+    expect(screen.getByTestId("promote-card-modal")).toBeInTheDocument();
+
+    // 2. Rename to unique title -> promotes cleanly, stays on board, moves card to Done, refreshes tree.
+    fireEvent.change(screen.getByLabelText("Promoted note title"), {
+      target: { value: "Smart Pointers" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Promote to note" }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId("promote-card-modal"),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.getByTestId("brainstorm-promoted-banner")).toHaveTextContent(
+      "Semester-1/Cpp/Smart Pointers.md",
+    );
+
+    const doneCol = screen.getByTestId("board-column-done");
+    expect(
+      within(doneCol).getByText("Unique ownership with unique_ptr"),
+    ).toBeInTheDocument();
+    expect(
+      within(doneCol).getByText("Promoted: Semester-1/Cpp/Smart Pointers.md"),
+    ).toBeInTheDocument();
+    expect(within(treeNav).getByText("Smart Pointers")).toBeInTheDocument();
+
+    // 3. Idempotent retry via store returns alreadyPromoted without creating a duplicate note.
+    const retryHolder: { res: PromoteCardResult | null } = { res: null };
+    await act(async () => {
+      retryHolder.res = await useBrainstormStore
+        .getState()
+        .promoteCard(
+          "card-prom-1",
+          "Semester-1/Cpp",
+          "Duplicate Copy",
+          "# Duplicate",
+        );
+    });
+    expect(retryHolder.res?.alreadyPromoted).toBe(true);
+    expect(retryHolder.res?.noteRelativePath).toBe(
+      "Semester-1/Cpp/Smart Pointers.md",
+    );
+    expect(notes.has("Semester-1/Cpp/Duplicate Copy.md")).toBe(false);
+    expect(promoteCalls).toBe(3);
+
+    // 4. Clicking "Open note" on the card opens the promoted note in NotePanel.
+    fireEvent.click(
+      within(doneCol).getByRole("button", {
+        name: "Open promoted note for Unique ownership with unique_ptr",
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("note-save-status")).toHaveTextContent("Saved");
+    });
+    expect(
+      screen.getByText("Semester-1/Cpp/Smart Pointers.md"),
+    ).toBeInTheDocument();
   });
 });

@@ -20,17 +20,22 @@ import type { GraphNode } from "../workspace/types";
 import { getCardsForColumn, type MoveDirection } from "./boardOperations";
 import { BrainstormCardItem } from "./BrainstormCardItem";
 import { BrainstormColumnPane } from "./BrainstormColumn";
+import { PromoteCardModal } from "./PromoteCardModal";
 import {
   BRAINSTORM_COLUMNS,
   BRAINSTORM_COLUMN_LABELS,
   type BrainstormCard,
   type BrainstormColumn,
+  type PromoteCardResult,
 } from "./types";
 
 interface BrainstormBoardProps {
   workspaceId: string;
   subjectNode: GraphNode;
+  folders: GraphNode[];
   onBackToDetails?: () => void;
+  onNotePromoted?: (result: PromoteCardResult) => Promise<void>;
+  onOpenPromotedNote?: (noteRelativePath: string) => void;
 }
 
 function boardStatusLabel(
@@ -75,7 +80,10 @@ function shortRevision(revision: string | null): string {
 export function BrainstormBoard({
   workspaceId,
   subjectNode,
+  folders,
   onBackToDetails,
+  onNotePromoted,
+  onOpenPromotedNote,
 }: BrainstormBoardProps) {
   const activeSubjectPath = useBrainstormStore((s) => s.subjectRelativePath);
   const boardRelativePath = useBrainstormStore((s) => s.boardRelativePath);
@@ -86,6 +94,8 @@ export function BrainstormBoard({
   const error = useBrainstormStore((s) => s.error);
   const conflict = useBrainstormStore((s) => s.conflict);
   const externalNotice = useBrainstormStore((s) => s.externalNotice);
+  const promotingCardId = useBrainstormStore((s) => s.promotingCardId);
+  const lastPromotedOutcome = useBrainstormStore((s) => s.lastPromotedOutcome);
   const hasUnsavedChanges = useBrainstormStore((s) => s.hasUnsavedChanges);
 
   const openBoard = useBrainstormStore((s) => s.openBoard);
@@ -103,6 +113,10 @@ export function BrainstormBoard({
     (s) => s.recreateMissingBoard,
   );
   const recoverBoard = useBrainstormStore((s) => s.recoverBoard);
+  const promoteCard = useBrainstormStore((s) => s.promoteCard);
+  const clearPromotedOutcome = useBrainstormStore(
+    (s) => s.clearPromotedOutcome,
+  );
   const dismissExternalNotice = useBrainstormStore(
     (s) => s.dismissExternalNotice,
   );
@@ -112,6 +126,8 @@ export function BrainstormBoard({
   const [composerColumn, setComposerColumn] = useState<BrainstormColumn | null>(
     null,
   );
+  const [promoteTargetCard, setPromoteTargetCard] =
+    useState<BrainstormCard | null>(null);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState<string>("");
   const [confirmRecoverMode, setConfirmRecoverMode] = useState<
@@ -434,6 +450,42 @@ export function BrainstormBoard({
         </div>
       )}
 
+      {lastPromotedOutcome && (
+        <div
+          className="inline-confirm-bar board-notice-bar board-promoted-banner"
+          role="status"
+          data-testid="brainstorm-promoted-banner"
+        >
+          <span>
+            {lastPromotedOutcome.alreadyPromoted
+              ? "Idea is already linked to "
+              : "Promoted idea to "}
+            <span className="mono">{lastPromotedOutcome.noteRelativePath}</span>
+            .
+          </span>
+          <div className="row-actions">
+            {onOpenPromotedNote && (
+              <button
+                type="button"
+                className="primary-button board-compact-btn"
+                onClick={() =>
+                  onOpenPromotedNote(lastPromotedOutcome.noteRelativePath)
+                }
+              >
+                Open note
+              </button>
+            )}
+            <button
+              type="button"
+              className="shell-button board-compact-btn"
+              onClick={clearPromotedOutcome}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
       {status === "corrupt" && error && (
         <section
           className="note-recovery-banner is-corrupt"
@@ -668,6 +720,9 @@ export function BrainstormBoard({
                 onDeleteCard={deleteCard}
                 onMoveColumn={handleMoveColumn}
                 onMoveStep={handleMoveStep}
+                onRequestPromote={(card) => setPromoteTargetCard(card)}
+                onOpenPromotedNote={onOpenPromotedNote}
+                promotingCardId={promotingCardId}
                 onDraftActiveChange={setHasActiveDraft}
               />
             ))}
@@ -689,6 +744,27 @@ export function BrainstormBoard({
             ) : null}
           </DragOverlay>
         </DndContext>
+      )}
+
+      {promoteTargetCard && (
+        <PromoteCardModal
+          card={promoteTargetCard}
+          folders={folders}
+          defaultFolderRelativePath={subjectNode.relativePath}
+          onCancel={() => setPromoteTargetCard(null)}
+          onSubmit={async (destinationFolderRelativePath, title, content) => {
+            const res = await promoteCard(
+              promoteTargetCard.id,
+              destinationFolderRelativePath,
+              title,
+              content,
+            );
+            setPromoteTargetCard(null);
+            if (res && onNotePromoted) {
+              await onNotePromoted(res);
+            }
+          }}
+        />
       )}
     </div>
   );

@@ -32,6 +32,9 @@ interface BrainstormCardItemProps {
     targetColumn: BrainstormColumn,
   ) => Promise<void>;
   onMoveStep: (cardId: string, direction: MoveDirection) => Promise<void>;
+  onRequestPromote?: (card: BrainstormCard) => void;
+  onOpenPromotedNote?: (relativePath: string) => void;
+  promoting?: boolean;
   onEditOpenChange?: (editing: boolean) => void;
   isOverlay?: boolean;
 }
@@ -51,6 +54,9 @@ export function BrainstormCardItem({
   onDelete,
   onMoveColumn,
   onMoveStep,
+  onRequestPromote,
+  onOpenPromotedNote,
+  promoting = false,
   onEditOpenChange,
   isOverlay = false,
 }: BrainstormCardItemProps) {
@@ -179,6 +185,17 @@ export function BrainstormCardItem({
 
         {!isOverlay && !editing && (
           <div className="board-card-header-actions">
+            {!card.promotedNotePath && onRequestPromote && (
+              <button
+                type="button"
+                className="board-card-action-btn"
+                disabled={disabled || promoting}
+                aria-label={`Promote idea: ${shortLabel}`}
+                onClick={() => onRequestPromote(card)}
+              >
+                {promoting ? "Promoting…" : "Promote"}
+              </button>
+            )}
             <button
               type="button"
               className="board-card-action-btn"
@@ -294,12 +311,28 @@ export function BrainstormCardItem({
           )}
 
           {card.promotedNotePath && (
-            <p
-              className="board-promoted-meta mono"
-              title={card.promotedNotePath}
-            >
-              Promoted: {card.promotedNotePath}
-            </p>
+            <div className="board-promoted-row">
+              <p
+                className="board-promoted-meta mono"
+                title={card.promotedNotePath}
+              >
+                Promoted: {card.promotedNotePath}
+              </p>
+              {!isOverlay && onOpenPromotedNote && (
+                <button
+                  type="button"
+                  className="board-card-action-btn"
+                  aria-label={`Open promoted note for ${shortLabel}`}
+                  onClick={() => {
+                    if (card.promotedNotePath) {
+                      onOpenPromotedNote(card.promotedNotePath);
+                    }
+                  }}
+                >
+                  Open note
+                </button>
+              )}
+            </div>
           )}
 
           {!isOverlay && (

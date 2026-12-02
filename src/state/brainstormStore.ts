@@ -10,6 +10,7 @@ import {
 } from "../features/brainstorm/boardOperations";
 import {
   loadBrainstorm,
+  promoteBrainstormCard,
   recoverBrainstorm,
   saveBrainstorm,
 } from "../features/brainstorm/brainstormClient";
@@ -19,6 +20,7 @@ import {
   type BrainstormColumn,
   type BrainstormDocument,
   type BrainstormRecoveryMode,
+  type PromoteCardResult,
 } from "../features/brainstorm/types";
 import type { WorkspaceChangedEvent } from "../features/watcher/types";
 import type { AppError } from "../features/workspace/types";
@@ -53,6 +55,13 @@ const CORRUPT_ERROR_CODES = new Set([
   "BRAINSTORM_TOO_LARGE",
 ]);
 
+export interface PromotedCardOutcome {
+  cardId: string;
+  noteRelativePath: string;
+  noteNodeId: string;
+  alreadyPromoted: boolean;
+}
+
 interface BrainstormStoreState {
   workspaceId: string | null;
   subjectRelativePath: string | null;
@@ -66,6 +75,8 @@ interface BrainstormStoreState {
   error: AppError | null;
   conflict: BrainstormConflictState | null;
   externalNotice: string | null;
+  promotingCardId: string | null;
+  lastPromotedOutcome: PromotedCardOutcome | null;
   hasActiveDraft: boolean;
   loadSeq: number;
   saveInFlight: boolean;
@@ -100,6 +111,13 @@ interface BrainstormStoreState {
   overwriteConflictWithLocal: () => Promise<boolean>;
   recreateMissingBoard: () => Promise<boolean>;
   recoverBoard: (mode: BrainstormRecoveryMode) => Promise<boolean>;
+  promoteCard: (
+    cardId: string,
+    destinationFolderRelativePath: string,
+    title: string,
+    content: string,
+  ) => Promise<PromoteCardResult | null>;
+  clearPromotedOutcome: () => void;
   applyExternalWorkspaceChanges: (
     event: WorkspaceChangedEvent,
   ) => Promise<string | null>;
@@ -121,6 +139,8 @@ const INITIAL_STATE = {
   error: null as AppError | null,
   conflict: null as BrainstormConflictState | null,
   externalNotice: null as string | null,
+  promotingCardId: null as string | null,
+  lastPromotedOutcome: null as PromotedCardOutcome | null,
   hasActiveDraft: false,
   loadSeq: 0,
   saveInFlight: false,
@@ -145,6 +165,8 @@ function applyLoadedBoard(
     error: null,
     conflict: null,
     externalNotice: notice,
+    promotingCardId: null,
+    lastPromotedOutcome: null,
     hasActiveDraft: false,
     saveInFlight: false,
     pendingFlush: false,
@@ -721,6 +743,99 @@ export const useBrainstormStore = create<BrainstormStoreState>((set, get) => {
         return false;
       }
     },
+
+    promoteCard: async (
+      cardId,
+      destinationFolderRelativePath,
+      title,
+      content,
+    ) => {
+      const state = get();
+      if (
+        !state.workspaceId ||
+        !state.subjectRelativePath ||
+        state.promotingCardId !== null
+      ) {
+        return null;
+      }
+      if (state.status === "corrupt" || state.status === "conflict") {
+        throw {
+          code: "FILE_CONFLICT",
+          message: "Resolve board recovery or conflict before promoting cards.",
+          recoverable: true,
+        } satisfies AppError;
+      }
+
+      if (state.hasUnsavedChanges()) {
+        const flushed = await flushSaveQueue();
+        if (!flushed) {
+          throw (
+            get().error ??
+            ({
+              code: "DISK_WRITE_FAILED",
+              message:
+                "Save pending board changes before promoting this idea card.",
+              recoverable: true,
+              action: "retry",
+            } satisfies AppError)
+          );
+        }
+      }
+
+      const latestBeforeCall = get();
+      const { workspaceId, subjectRelativePath, loadSeq, revision } =
+        latestBeforeCall;
+      if (!workspaceId || !subjectRelativePath) {
+        return null;
+      }
+
+      set({ promotingCardId: cardId });
+      try {
+        const result = await promoteBrainstormCard(workspaceId, {
+          subjectRelativePath,
+          cardId,
+          destinationFolderRelativePath,
+          title,
+          content,
+          expectedBoardRevision: revision,
+        });
+
+        if (get().loadSeq !== loadSeq) {
+          set({ promotingCardId: null });
+          return null;
+        }
+
+        set({
+          ...applyLoadedBoard(result.document, workspaceId, null),
+          promotingCardId: null,
+          lastPromotedOutcome: {
+            cardId,
+            noteRelativePath: result.noteRelativePath,
+            noteNodeId: result.noteNodeId,
+            alreadyPromoted: result.alreadyPromoted,
+          },
+        });
+        return result;
+      } catch (err) {
+        if (get().loadSeq === loadSeq) {
+          const appErr = err as AppError;
+          if (appErr.code === "FILE_CONFLICT") {
+            set({
+              promotingCardId: null,
+              status: "conflict",
+              error: appErr,
+              conflict: { missingOnDisk: false, checking: true },
+            });
+            void inspectConflictDisk(workspaceId, subjectRelativePath, loadSeq);
+          } else {
+            set({ promotingCardId: null });
+          }
+        }
+        throw err;
+      }
+    },
+
+    clearPromotedOutcome: () => set({ lastPromotedOutcome: null }),
 
     applyExternalWorkspaceChanges: async (event) => {
       const state = get();
