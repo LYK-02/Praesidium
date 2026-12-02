@@ -880,6 +880,156 @@
   flex-wrap: wrap;
 }
 
+.markdown-preview a.wikilink-ref {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.markdown-preview a.wikilink-ref.is-resolved {
+  color: var(--accent);
+}
+
+.markdown-preview a.wikilink-ref.is-unresolved {
+  color: var(--grey);
+  text-decoration-style: dashed;
+}
+
+.markdown-preview a.wikilink-ref.is-ambiguous {
+  color: var(--light);
+  text-decoration-style: dotted;
+}
+
+.preview-ambiguous-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note-connections {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.connections-header {
+  display: flex;
+}
+
+.connections-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  background: transparent;
+  color: var(--light);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.connections-toggle:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.connections-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.connections-summary {
+  color: var(--grey);
+}
+
+.connections-body {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 0 var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.connections-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.connections-subheading {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--grey);
+}
+
+.connections-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.connections-row {
+  display: flex;
+}
+
+.connection-link-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--light);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.connection-link-btn:hover {
+  border-color: var(--muted);
+  color: var(--text);
+}
+
+.connection-meta {
+  color: var(--grey);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.connection-issue-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--raised);
+  font-size: 12px;
+}
+
+.connection-issue-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.candidate-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 @media (max-width: 960px) {
   .shell-context {
     position: fixed;

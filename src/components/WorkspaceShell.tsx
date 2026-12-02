@@ -70,6 +70,7 @@ export function WorkspaceShell() {
   const scanStatus = useWorkspaceStore((s) => s.scanStatus);
   const nodes = useWorkspaceStore((s) => s.nodes);
   const edges = useWorkspaceStore((s) => s.edges);
+  const wikilinks = useWorkspaceStore((s) => s.wikilinks);
   const warnings = useWorkspaceStore((s) => s.warnings);
   const totalFolders = useWorkspaceStore((s) => s.totalFolders);
   const totalNotes = useWorkspaceStore((s) => s.totalNotes);
@@ -98,6 +99,7 @@ export function WorkspaceShell() {
   const toggleContext = useUiStore((s) => s.toggleContext);
   const toggleExpanded = useUiStore((s) => s.toggleExpanded);
   const seedExpandedDefaults = useUiStore((s) => s.seedExpandedDefaults);
+  const mergeExpandedDefaults = useUiStore((s) => s.mergeExpandedDefaults);
   const expandAncestors = useUiStore((s) => s.expandAncestors);
   const dismissWarnings = useUiStore((s) => s.dismissWarnings);
 
@@ -140,19 +142,48 @@ export function WorkspaceShell() {
     };
   }, []);
 
+  const syncWatcherStatus = useCallback(() => {
+    void getWatcherStatus()
+      .then((status) => {
+        if (status) {
+          setWatcherStatus(status);
+        }
+      })
+      .catch(() => null);
+  }, [setWatcherStatus]);
+
+  const handleRefresh = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const res = await refresh(options);
+      if (res) {
+        if (options?.silent) {
+          mergeExpandedDefaults(res.nodes);
+        } else {
+          seedExpandedDefaults(res.nodes);
+          syncWatcherStatus();
+        }
+      }
+    },
+    [refresh, mergeExpandedDefaults, seedExpandedDefaults, syncWatcherStatus],
+  );
+
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         const state = useEditorStore.getState();
         if (state.activeRelativePath) {
           event.preventDefault();
-          void state.saveNote();
+          void state.saveNote().then((ok) => {
+            if (ok) {
+              void handleRefresh({ silent: true });
+            }
+          });
         }
       }
     };
     window.addEventListener("keydown", onWindowKeyDown);
     return () => window.removeEventListener("keydown", onWindowKeyDown);
-  }, []);
+  }, [handleRefresh]);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -196,16 +227,6 @@ export function WorkspaceShell() {
     };
   }, []);
 
-  const syncWatcherStatus = useCallback(() => {
-    void getWatcherStatus()
-      .then((status) => {
-        if (status) {
-          setWatcherStatus(status);
-        }
-      })
-      .catch(() => null);
-  }, [setWatcherStatus]);
-
   const performChooseWorkspace = useCallback(async () => {
     const res = await chooseWorkspace();
     if (res) {
@@ -230,14 +251,6 @@ export function WorkspaceShell() {
     }
     await performChooseWorkspace();
   };
-
-  const handleRefresh = useCallback(async () => {
-    const res = await refresh();
-    if (res) {
-      seedExpandedDefaults(res.nodes);
-      syncWatcherStatus();
-    }
-  }, [refresh, seedExpandedDefaults, syncWatcherStatus]);
 
   const handleRestartWatcher = useCallback(async () => {
     if (!workspace) {
@@ -762,7 +775,10 @@ export function WorkspaceShell() {
             {effectiveNoteNode ? (
               <NotePanel
                 selectedNode={effectiveNoteNode}
+                nodes={nodes}
+                wikilinks={wikilinks}
                 onRefreshWorkspace={handleRefresh}
+                onNavigateToNode={handleSelectNode}
                 onSelectNodeId={(nextNodeId) => {
                   selectNode(nextNodeId);
                   expandAncestors(
@@ -770,6 +786,9 @@ export function WorkspaceShell() {
                     useWorkspaceStore.getState().nodes,
                   );
                 }}
+                onCreateMissingNote={(missingTitle) =>
+                  openCreateModal({ initialTitle: missingTitle })
+                }
                 onOpenSaveAs={(suggestedTitle, currentContent) =>
                   openCreateModal({
                     heading: "Save note as new file",

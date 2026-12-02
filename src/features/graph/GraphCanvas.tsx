@@ -245,19 +245,41 @@ export function GraphCanvas({
         activeFocusId !== null &&
         (edge.sourceId === activeFocusId || edge.targetId === activeFocusId);
       const dimmed = activeFocusId !== null && !highlighted;
-      const strokeColor =
-        highlighted && edge.type === "wikilink"
+      const isWikilink = edge.type === "wikilink";
+      const strokeColor = isWikilink
+        ? highlighted
           ? ACCENT_HEX
-          : highlighted
-            ? 0xc9c9d0
-            : BORDER_HEX;
-      const alpha = dimmed ? 0.35 : highlighted ? 0.95 : 0.75;
-      const width = edge.type === "wikilink" ? 1.8 : 1.25;
-      edgeGfx.moveTo(edge.x1, edge.y1).lineTo(edge.x2, edge.y2).stroke({
-        width,
-        color: strokeColor,
-        alpha,
-      });
+          : 0x5c6d96
+        : highlighted
+          ? 0xc9c9d0
+          : BORDER_HEX;
+      const alpha = dimmed ? 0.3 : highlighted ? 0.95 : isWikilink ? 0.8 : 0.72;
+      const width = isWikilink ? 1.8 : 1.25;
+
+      if (isWikilink) {
+        const dx = edge.x2 - edge.x1;
+        const dy = edge.y2 - edge.y1;
+        const len = Math.hypot(dx, dy);
+        if (len > 1) {
+          const step = 7;
+          const gap = 4;
+          const ux = dx / len;
+          const uy = dy / len;
+          for (let d = 0; d < len; d += step + gap) {
+            const end = Math.min(len, d + step);
+            edgeGfx
+              .moveTo(edge.x1 + ux * d, edge.y1 + uy * d)
+              .lineTo(edge.x1 + ux * end, edge.y1 + uy * end)
+              .stroke({ width, color: strokeColor, alpha });
+          }
+        }
+      } else {
+        edgeGfx.moveTo(edge.x1, edge.y1).lineTo(edge.x2, edge.y2).stroke({
+          width,
+          color: strokeColor,
+          alpha,
+        });
+      }
     }
 
     for (const node of layout.nodes) {
@@ -367,11 +389,20 @@ export function GraphCanvas({
                 return (
                   <line
                     key={edge.id}
+                    data-edge-type={edge.type}
                     x1={edge.x1}
                     y1={edge.y1}
                     x2={edge.x2}
                     y2={edge.y2}
-                    stroke={highlighted ? "#9db4ff" : "#26262a"}
+                    stroke={
+                      edge.type === "wikilink"
+                        ? highlighted
+                          ? "#9db4ff"
+                          : "#697aa6"
+                        : highlighted
+                          ? "#c9c9d0"
+                          : "#26262a"
+                    }
                     strokeWidth={edge.type === "wikilink" ? 2 : 1.25}
                     strokeDasharray={
                       edge.type === "wikilink" ? "4 3" : undefined

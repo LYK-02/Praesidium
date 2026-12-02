@@ -12,6 +12,7 @@ import type {
   AppError,
   GraphEdge,
   GraphNode,
+  NoteLinkItem,
   ScanWarning,
   WorkspaceDescriptor,
   WorkspaceScanResult,
@@ -30,6 +31,7 @@ interface WorkspaceStoreState {
   scanStatus: ScanStatus;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  wikilinks: NoteLinkItem[];
   warnings: ScanWarning[];
   totalFolders: number;
   totalNotes: number;
@@ -39,7 +41,9 @@ interface WorkspaceStoreState {
   watcherStatus: WatcherStatusEvent | null;
   watcherBanner: WatcherBannerNotice | null;
   chooseWorkspace: () => Promise<WorkspaceScanResult | null>;
-  refresh: () => Promise<WorkspaceScanResult | null>;
+  refresh: (options?: {
+    silent?: boolean;
+  }) => Promise<WorkspaceScanResult | null>;
   loadScanResult: (result: WorkspaceScanResult) => void;
   applyWatcherEvent: (event: WorkspaceChangedEvent) => void;
   setWatcherStatus: (status: WatcherStatusEvent) => void;
@@ -53,6 +57,7 @@ const INITIAL_DATA = {
   scanStatus: "idle" as ScanStatus,
   nodes: [] as GraphNode[],
   edges: [] as GraphEdge[],
+  wikilinks: [] as NoteLinkItem[],
   warnings: [] as ScanWarning[],
   totalFolders: 0,
   totalNotes: 0,
@@ -114,13 +119,17 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     }
   },
 
-  refresh: async () => {
+  refresh: async (options) => {
     const current = get().workspace;
     if (!current) {
       return null;
     }
     const reqId = get().scanRequestSeq + 1;
-    set({ scanRequestSeq: reqId, scanStatus: "scanning", error: null });
+    set({
+      scanRequestSeq: reqId,
+      scanStatus: options?.silent ? get().scanStatus : "scanning",
+      error: null,
+    });
 
     try {
       const result = await refreshWorkspace(current.id);
@@ -148,6 +157,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       scanStatus: "ready",
       nodes: result.nodes,
       edges: result.edges,
+      wikilinks: result.wikilinks ?? [],
       warnings: result.warnings,
       totalFolders: result.totalFolders,
       totalNotes: result.totalNotes,

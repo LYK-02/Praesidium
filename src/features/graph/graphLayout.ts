@@ -152,13 +152,14 @@ export function computeStaticGraphLayout(
       forceLink<ForceSimNode, ForceSimLink>(simLinks)
         .id((d) => d.id)
         .distance((link) => {
+          if (link.edgeType === "wikilink") return 135;
           const target =
             typeof link.target === "object" ? link.target : undefined;
           if (target?.nodeType === "semester") return 145;
           if (target?.nodeType === "subject") return 95;
           return 62;
         })
-        .strength(0.85),
+        .strength((link) => (link.edgeType === "wikilink" ? 0.16 : 0.85)),
     )
     .force("charge", forceManyBody<ForceSimNode>().strength(-220))
     .force(

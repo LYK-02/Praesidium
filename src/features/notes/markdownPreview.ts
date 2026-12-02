@@ -1,12 +1,21 @@
 import DOMPurify from "dompurify";
-import { Marked } from "marked";
-
-const markdownParser = new Marked({
-  gfm: true,
-  breaks: true,
-});
+import { Marked, type TokenizerAndRendererExtension } from "marked";
+import {
+  parseWikilinkInner,
+  resolvePreviewWikilink,
+} from "../wikilinks/wikilinkResolver";
+import type { GraphNode } from "../workspace/types";
 
 let hookRegistered = false;
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
 function stripControlAndSpace(raw: string): string {
   let out = "";
@@ -87,10 +96,52 @@ function ensureSanitizerHooks(): void {
   hookRegistered = true;
 }
 
-/** Render untrusted Markdown into strictly sanitized offline-safe HTML. */
-export function renderSafeMarkdownHtml(markdownSource: string): string {
+function createWikilinkExtension(
+  nodes: GraphNode[],
+): TokenizerAndRendererExtension {
+  return {
+    name: "wikilink",
+    level: "inline",
+    start(src: string) {
+      return src.indexOf("[[");
+    },
+    tokenizer(src: string) {
+      const match = /^\[\[([^[\]\r\n]*)\]\]/.exec(src);
+      if (!match) {
+        return undefined;
+      }
+      return {
+        type: "wikilink",
+        raw: match[0],
+        rawInner: match[1] ?? "",
+      };
+    },
+    renderer(token) {
+      const rawInner = typeof token.rawInner === "string" ? token.rawInner : "";
+      const parsed = parseWikilinkInner(rawInner);
+      const resolution = resolvePreviewWikilink(parsed.targetNote, nodes);
+      const tooltip =
+        resolution.status === "resolved" && resolution.resolvedNode
+          ? `Open ${resolution.resolvedNode.relativePath}`
+          : resolution.status === "ambiguous"
+            ? `Ambiguous wikilink (${resolution.candidates.length} candidates)`
+            : "Unresolved wikilink";
+
+      const safeHref = `#wikilink:${encodeURIComponent(rawInner)}`;
+      return `<a href="${safeHref}" class="wikilink-ref is-${resolution.status}" title="${escapeHtml(tooltip)}">${escapeHtml(parsed.displayLabel)}</a>`;
+    },
+  };
+}
+
+/** Render untrusted Markdown (with live `[[wikilink]]` resolution) into offline-safe HTML. */
+export function renderSafeMarkdownHtml(
+  markdownSource: string,
+  nodes: GraphNode[] = [],
+): string {
   ensureSanitizerHooks();
-  const rawHtml = markdownParser.parse(markdownSource, { async: false });
+  const parser = new Marked({ gfm: true, breaks: true });
+  parser.use({ extensions: [createWikilinkExtension(nodes)] });
+  const rawHtml = parser.parse(markdownSource, { async: false });
   return DOMPurify.sanitize(rawHtml, {
     USE_PROFILES: { html: true },
     FORBID_TAGS: [

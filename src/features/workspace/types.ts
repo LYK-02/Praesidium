@@ -50,10 +50,34 @@ export interface ScanWarning {
   relativePath?: string;
 }
 
+export type LinkResolutionStatus = "resolved" | "unresolved" | "ambiguous";
+
+export interface LinkCandidate {
+  nodeId: string;
+  relativePath: string;
+  title: string;
+}
+
+export interface NoteLinkItem {
+  sourceNodeId: string;
+  sourceRelativePath: string;
+  sourceTitle: string;
+  rawTarget: string;
+  displayLabel: string;
+  heading?: string;
+  line: number;
+  status: LinkResolutionStatus;
+  targetNodeId?: string;
+  targetRelativePath?: string;
+  targetTitle?: string;
+  candidates?: LinkCandidate[];
+}
+
 export interface WorkspaceScanResult {
   workspace: WorkspaceDescriptor;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  wikilinks?: NoteLinkItem[];
   warnings: ScanWarning[];
   totalFolders: number;
   totalNotes: number;

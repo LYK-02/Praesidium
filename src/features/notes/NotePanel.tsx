@@ -1,14 +1,19 @@
 import { useState } from "react";
 import { useEditorStore, type EditorStatus } from "../../state/editorStore";
-import type { GraphNode } from "../workspace/types";
+import { ConnectionsPanel } from "../wikilinks/ConnectionsPanel";
+import type { GraphNode, NoteLinkItem } from "../workspace/types";
 import { CodeMirrorEditor } from "./CodeMirrorEditor";
 import { MarkdownPreview } from "./MarkdownPreview";
 
 interface NotePanelProps {
   selectedNode: GraphNode;
-  onRefreshWorkspace?: () => Promise<void>;
+  nodes?: GraphNode[];
+  wikilinks?: NoteLinkItem[];
+  onRefreshWorkspace?: (options?: { silent?: boolean }) => Promise<void>;
   onSelectNodeId?: (nodeId: string) => void;
+  onNavigateToNode?: (nodeId: string) => void;
   onOpenSaveAs?: (suggestedTitle: string, currentContent: string) => void;
+  onCreateMissingNote?: (title: string) => void;
 }
 
 function statusBadgeLabel(status: EditorStatus, dirty: boolean): string {
@@ -43,9 +48,13 @@ function shortRevision(revision: string | null): string {
 /** Markdown note editor, live sanitized preview, and conflict/error recovery surface. */
 export function NotePanel({
   selectedNode,
+  nodes = [],
+  wikilinks = [],
   onRefreshWorkspace,
   onSelectNodeId,
+  onNavigateToNode,
   onOpenSaveAs,
+  onCreateMissingNote,
 }: NotePanelProps) {
   const activeRelativePath = useEditorStore((s) => s.activeRelativePath);
   const activeTitle = useEditorStore((s) => s.activeTitle);
@@ -95,7 +104,11 @@ export function NotePanel({
   const handleSave = () => {
     setConfirmDiscardReload(false);
     setConfirmOverwriteConflict(false);
-    void saveNote();
+    void saveNote().then((ok) => {
+      if (ok && onRefreshWorkspace) {
+        void onRefreshWorkspace({ silent: true });
+      }
+    });
   };
 
   const handleReloadRequest = async () => {
@@ -467,12 +480,26 @@ export function NotePanel({
             )}
             {(viewMode === "preview" || viewMode === "split") && (
               <div className="note-preview-pane">
-                <MarkdownPreview content={isNoteSynchronized ? buffer : ""} />
+                <MarkdownPreview
+                  content={isNoteSynchronized ? buffer : ""}
+                  nodes={nodes}
+                  onNavigateToNode={onNavigateToNode ?? onSelectNodeId}
+                  onCreateMissingNote={onCreateMissingNote}
+                />
               </div>
             )}
           </>
         )}
       </div>
+
+      <ConnectionsPanel
+        key={selectedNode.id}
+        activeNoteNode={selectedNode}
+        wikilinks={wikilinks}
+        onNavigateToNode={(targetId) => {
+          (onNavigateToNode ?? onSelectNodeId)?.(targetId);
+        }}
+      />
     </div>
   );
 }
