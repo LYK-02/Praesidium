@@ -8,6 +8,7 @@
 | `tokio` (`sync`) | `1.54.1` | Backend | Async `oneshot` handoff for non-blocking folder dialog |
 | `tauri-build` | `2.8.0` | Build | Tauri build script and bundle config codegen |
 | `serde` / `serde_json` | `1.0.229` / `1.0.154` | Backend | Typed IPC payload and error serialization |
+| `notify` | `8.2.0` (`8.2.2` locked) | Backend | Recursive Linux `inotify` workspace watching (MSRV `1.77.2` compatible) |
 | `react` / `react-dom` | `19.3.1` | UI | Component rendering |
 | `zustand` | `5.1.0` | State | `workspaceStore`, `graphStore`, `editorStore`, and `uiStore` boundaries |
 | `@codemirror/view` / `@codemirror/state` / `@codemirror/lang-markdown` / `@codemirror/commands` / `@codemirror/language` / `@codemirror/search` / `@lezer/highlight` | `6.44.2` / `6.7.6` / `6.5.3` / `6.11.2` / `6.13.1` / `6.7.3` / `1.2.5` | Editor | Local Markdown editing tied to `DESIGN_SYSTEM.md` tokens |
@@ -22,7 +23,6 @@
 ## Proposed later-phase dependencies (not yet installed)
 | Package / tool | Phase | Area | Reason |
 |---|---|---|---|
-| `notify` | Phase 3 | Backend | Filesystem watcher |
 | `Framer Motion` | Phase 8 | UI | Component transitions |
 | `dnd-kit` | Phase 5 | Board | Card movement |
 

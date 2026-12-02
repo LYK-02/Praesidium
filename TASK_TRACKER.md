@@ -25,9 +25,9 @@ Documentation status is complete; implementation status is not implied. Update c
 - [x] Save/reopen and failed-save tests.
 
 ## Phase 3 — Watcher
-- [ ] `notify`, debounce, create/modify/rename/delete.
-- [ ] External conflict detection.
-- [ ] Overflow recovery/rescan.
+- [x] `notify`, debounce, create/modify/rename/delete.
+- [x] External conflict detection.
+- [x] Overflow recovery/rescan.
 
 ## Phase 4 — Wikilinks
 - [ ] Syntax, parser, resolver.

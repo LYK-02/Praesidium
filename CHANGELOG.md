@@ -2,6 +2,14 @@
 
 This file tracks project/documentation changes, not proof of shipped application features.
 
+## Unreleased — Phase 3: Live filesystem watcher, debounce & external conflict detection
+### Added
+- Installed `notify` (`8.2.0` / `8.2.2` locked, CC0-1.0) preserving MSRV `1.77.2` and added Rust watcher services (`src-tauri/src/watcher/{mod,models,classifier,service}.rs`) plus thin Tauri commands (`src-tauri/src/commands/watcher.rs`: `get_watcher_status`, `restart_watcher`) wired into workspace selection, scan, refresh, and clean shutdown (`src-tauri/src/commands/workspace.rs`, `src-tauri/src/lib.rs`).
+- Implemented debounced event normalization (`220 ms` window, `900 ms` max batch cap) classifying create, modify, rename (`From`/`To`/`Both`), and delete operations while enforcing workspace path containment, skipping symlinks/dotfiles/temps/`node_modules`/`target`, coalescing duplicate and atomic replace sequences, deduplicating `watcher_status_changed` notices, and recovering from `Flag::Rescan` queue overflows via full workspace rescans.
+- Added frontend watcher bridge and live store handlers (`src/features/watcher/{types,watcherClient}.ts`, `src/state/{workspace,editor,ui}Store.ts`) plus UI recovery banners and synthetic missing-note fallback (`src/components/WorkspaceShell.tsx`, `src/features/notes/NotePanel.tsx`, `src/app/App.css`) ensuring self-writes match revisions cleanly, clean open notes auto-reload/follow renames, and dirty buffers never get overwritten (`FILE_CONFLICT`, `Open moved note`, `Retry watcher`, `WATCHER_OVERFLOW`, `WORKSPACE_NOT_FOUND`).
+- Added Rust OS `notify` & batcher integration tests (`src-tauri/tests/watcher_integration.rs`: `4` tests) and Vitest live event integration tests (`tests/unit/WatcherLive.test.tsx`: `2` suites).
+- Updated `TASK_TRACKER.md` (`Phase 3 — Watcher` checked), `DECISIONS.md` (`D-017`), and `DEPENDENCIES.md`.
+
 ## Unreleased — Phase 2: Notes editor, sanitized preview & conflict recovery
 ### Added
 - Implemented Rust note I/O service and thin Tauri commands (`src-tauri/src/notes/{mod,models,fingerprint,service}.rs`, `src-tauri/src/commands/notes.rs`, `src-tauri/src/workspace/models.rs`) providing workspace-contained `read_note`, `write_note`, and collision-safe `create_note`.
