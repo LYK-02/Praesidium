@@ -27,6 +27,20 @@ Newest entries first. Update this file **after every completed or paused task** 
 
 ---
 
+## 2026-12-02 13:10 IST (+0530) — Phase 6: Card-to-note promotion, collision safety & idempotent retries
+- **Status:** done
+- **Who / Tool:** Antigravity coding agent (Gemini 4 Hydrogen; loaded `gravitas`, `skill-orchestrator`, `backend-architect`, `api-design-principles`, `backend-security-coder`, `error-handling-patterns`, `frontend-developer`, `test-automator`, `code-review-excellence`)
+- **What:**
+  - Rust backend & tests: `src-tauri/src/brainstorm/{models,service}.rs`, `src-tauri/src/commands/brainstorm.rs`, `src-tauri/src/lib.rs`, `src-tauri/tests/brainstorm_io.rs`.
+  - Frontend & UI tests: `src/features/brainstorm/{types,brainstormClient,boardOperations,PromoteCardModal,BrainstormCardItem,BrainstormColumn,BrainstormBoard}.*`, `src/state/brainstormStore.ts`, `src/components/WorkspaceShell.tsx`, `src/app/App.css`, `tests/unit/BrainstormBoard.test.tsx`.
+  - Docs & governance: `TASK_TRACKER.md`, `docs/project-management/DECISIONS.md` (`D-020`, closed `Post-promotion card behaviour`), `docs/architecture/API_SPECIFICATION.md`, `docs/design/FEATURE_SPECIFICATIONS.md`, `docs/planning/USER_FLOWS.md`, `CHANGELOG.md`, `MEMORY.md`.
+- **Why:** Complete `TASK_TRACKER.md` **Phase 6 — Promotion** (`D-020`, `F-06`, `PR-035`, `PR-036`, `E-19`, `E-20`), settling post-promotion card behavior with explicit user approval.
+- **How:** Implemented `promote_brainstorm_card` (`promote_card_in_root`) which validates board state and writability upfront, short-circuits idempotently (`alreadyPromoted: true`) when `promotedNotePath` already points to an existing contained `.md` file (even if retried with a stale pre-promotion board revision), checks expected board revision before touching disk, delegates collision-safe note creation to `create_note_in_root` (`OpenOptions::create_new(true)` -> `FILE_ALREADY_EXISTS`), moves the card to `Done` with `promotedNotePath` recorded, and rolls back the newly created `.md` file if saving `brainstorm.json` fails. Frontend opens `PromoteCardModal` with editable suggested title/destination/Markdown, preserves input on collision errors, keeps the user on the Brainstorm board with `Open note` buttons on both card and confirmation banner, and silently refreshes the graph/sidebar.
+- **Verification:** Re-verified after final code, test, and `MEMORY.md` edits: `npm run format:check` (exit 0), `npm run typecheck` (exit 0), `npm run lint` (exit 0), `npm test` (6 files, 28 tests passed, 0 failed), `npm run build` (exit 0), `cargo fmt --manifest-path src-tauri/Cargo.toml --check` (exit 0), `cargo clippy --manifest-path src-tauri/Cargo.toml --offline --all-targets -- -D warnings` (exit 0), `cargo test --manifest-path src-tauri/Cargo.toml --offline` (35 passed, 0 failed: 9 unit + 9 `brainstorm_io` + 3 `fixture_scan` + 7 `notes_io` + 4 `watcher_integration` + 3 `wikilinks_resolution`), and `npx tauri build --no-bundle -- --offline` (exit 0; built `src-tauri/target/release/praesidium`).
+- **Gotchas / Next:**
+  - If a previously promoted `.md` file is deleted externally on disk while `promotedNotePath` remains on the card, `promote_card_in_root` validates expected board revision and allows collision-safe re-promotion to the user's chosen title/destination.
+  - Next milestone: **Phase 7 — Productivity** (search, `Ctrl+K` command palette, `Ctrl+N` quick capture, subject export and inclusion rules).
+
 ## 2026-12-02 12:55 IST (+0530) — Phase 5: Per-subject brainstorm boards, persistence & recovery
 - **Status:** done
 - **Who / Tool:** Antigravity coding agent (Gemini 4 Hydrogen; loaded `gravitas`, `skill-orchestrator`, `backend-architect`, `api-design-principles`, `backend-security-coder`, `error-handling-patterns`, `frontend-developer`, `unslop`, `test-automator`, `code-review-excellence`)

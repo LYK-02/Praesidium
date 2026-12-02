@@ -2,6 +2,17 @@
 
 This file tracks project/documentation changes, not proof of shipped application features.
 
+## Unreleased — Phase 6: Card-to-note promotion, collision safety & idempotent retries
+- **Post-promotion behavior decision (`D-020`)**:
+  - Decided and documented post-promotion behavior in `docs/project-management/DECISIONS.md`, `FEATURE_SPECIFICATIONS.md`, `USER_FLOWS.md`, and `TASK_TRACKER.md`: keep the brainstorm card with `promotedNotePath`, move it to `Done`, stay on the Brainstorm board with an `Open note` action, and silently refresh the graph/sidebar.
+- **Rust atomic/idempotent promotion command**:
+  - Added `PromoteCardInput` / `PromoteCardResult` in `src-tauri/src/brainstorm/models.rs`, `promote_card_in_root` in `src-tauri/src/brainstorm/service.rs`, and `promote_brainstorm_card` in `src-tauri/src/commands/brainstorm.rs` registered in `src-tauri/src/lib.rs`.
+  - Checks `promotedNotePath` existence first for idempotent retries (`alreadyPromoted: true` without creating duplicates, even across stale pre-promotion revision retries), validates board revision conflicts before touching disk, uses collision-safe `create_note_in_root` (`FILE_ALREADY_EXISTS`, `E-19`), and rolls back newly created `.md` notes if saving `brainstorm.json` fails.
+  - Added Rust integration tests in `src-tauri/tests/brainstorm_io.rs` covering idempotent retries, filename collision preservation, stale revision conflicts, and read-only board rollback.
+- **Frontend promotion modal, card provenance & tests**:
+  - Added `promoteBrainstormCard` in `src/features/brainstorm/brainstormClient.ts`, `suggestNoteTitleFromCard` / `buildPromotedNoteContent` in `src/features/brainstorm/boardOperations.ts`, `src/features/brainstorm/PromoteCardModal.tsx`, and `promoteCard` / `lastPromotedOutcome` in `src/state/brainstormStore.ts`.
+  - Wired `Promote` and `Open note` actions in `BrainstormCardItem.tsx`, `BrainstormColumn.tsx`, `BrainstormBoard.tsx`, `WorkspaceShell.tsx`, and `App.css`, plus unit and UI tests in `tests/unit/BrainstormBoard.test.tsx`.
+
 ## Unreleased — Phase 5: Per-subject brainstorm boards, persistence & recovery
 - **Rust brainstorm schema, persistence & recovery**:
   - Added `src-tauri/src/brainstorm/{mod,models,validator,service}.rs` and `src-tauri/src/commands/brainstorm.rs` (`load_brainstorm`, `save_brainstorm`, `recover_brainstorm`) registered in `src-tauri/src/lib.rs`.

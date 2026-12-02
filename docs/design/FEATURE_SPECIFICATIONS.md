@@ -16,7 +16,7 @@
 **Why:** separate raw thinking from formal notes. **What:** four-column subject board. **How:** validated JSON persistence. **Failures:** malformed JSON, read-only folder, duplicate IDs. **Acceptance:** board survives restart; bad data preserved.
 
 ## F-06 Promote
-**Why:** turn a mature idea into a durable note. **What:** create Markdown from card. **How:** choose title/destination, collision check, safe create, record promotion. **Acceptance:** no overwrite; retry idempotent. Post-promotion card behaviour remains undecided.
+**Why:** turn a mature idea into a durable note. **What:** create Markdown from card. **How:** choose title/destination, collision check (`create_new`), safe create with rollback on failed board write, move card to `Done` and record `promotedNotePath`, stay on board with `Open note` action and silent graph/sidebar refresh. **Acceptance:** no overwrite; retry idempotent (`D-020`).
 
 ## F-07 Search
 **Why:** locate notes quickly. **What:** local search and navigation. **How:** derived index; title/path first, full text only after scope decision. **Acceptance:** result opens correct entity.

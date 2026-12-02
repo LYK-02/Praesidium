@@ -103,10 +103,8 @@ The drag-and-drop interaction must not be the only way to change a card's column
 5. If it exists, do not overwrite it; ask the user to choose another name or cancel.
 6. App creates the Markdown file using the card text.
 7. App records the promotion outcome so retrying does not create duplicates.
-8. The new note appears in the graph and sidebar after refresh.
-9. The original brainstorm card remains or is marked as promoted according to a future explicit product decision.
-
-The exact post-promotion card behaviour is unresolved and must be decided before implementation.
+8. The new note appears in the graph and sidebar after silent refresh.
+9. Per `D-020`, the original brainstorm card remains on the board, moves to `Done`, records `promotedNotePath`, and exposes an `Open note` action while keeping the user on the Brainstorm board.
 
 ## 8. Flow G: create and follow a wikilink
 

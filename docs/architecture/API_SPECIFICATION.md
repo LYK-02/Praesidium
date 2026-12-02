@@ -22,6 +22,7 @@ There is no HTTP API. "API" means the typed React-to-Rust/Tauri boundary.
 | `load_brainstorm` | workspace ID, subject path | validated board or empty board result |
 | `save_brainstorm` | workspace ID, subject path, board, expected revision, recreate flag | saved revision or conflict |
 | `recover_brainstorm` | workspace ID, subject path, recovery mode (`backup_and_reset` \| `backup_and_repair_duplicates`) | backup path and recovered board |
+| `promote_brainstorm_card` | workspace ID, `PromoteCardInput` (subject, card ID, destination folder, title, content, expected board revision) | idempotent `PromoteCardResult` (note path, `alreadyPromoted`, updated board) |
 | `search_workspace` | query/options | local results |
 | `export_subject` | subject path, chosen destination | export result |
 | `refresh_workspace` | workspace ID | refreshed model |
@@ -48,7 +49,7 @@ type AppError = {
 };
 ```
 
-Expected codes include `WORKSPACE_NOT_FOUND`, `WORKSPACE_ACCESS_DENIED`, `PATH_OUTSIDE_WORKSPACE`, `PATH_NOT_FOUND`, `FILE_CONFLICT`, `FILE_ALREADY_EXISTS`, `BRAINSTORM_INVALID_JSON`, `BRAINSTORM_SCHEMA_UNSUPPORTED`, `BRAINSTORM_DUPLICATE_ID`, `DISK_WRITE_FAILED`, `WATCHER_UNAVAILABLE`, and `SCAN_CANCELLED`.
+Expected codes include `WORKSPACE_NOT_FOUND`, `WORKSPACE_ACCESS_DENIED`, `PATH_OUTSIDE_WORKSPACE`, `PATH_NOT_FOUND`, `FILE_CONFLICT`, `FILE_ALREADY_EXISTS`, `BRAINSTORM_INVALID_JSON`, `BRAINSTORM_SCHEMA_UNSUPPORTED`, `BRAINSTORM_DUPLICATE_ID`, `BRAINSTORM_CARD_NOT_FOUND`, `DISK_WRITE_FAILED`, `WATCHER_UNAVAILABLE`, and `SCAN_CANCELLED`.
 
 ## Related
 `SYSTEM_ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `DATA_FLOW.md`, `ERROR_HANDLING.md`, `SECURITY.md`.

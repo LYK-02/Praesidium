@@ -41,9 +41,9 @@ Documentation status is complete; implementation status is not implied. Update c
 - [x] Persistence and malformed-file recovery tests.
 
 ## Phase 6 — Promotion
-- [ ] Decide post-promotion behaviour.
-- [ ] Collision-safe creation.
-- [ ] Idempotent retry tests.
+- [x] Decide post-promotion behaviour.
+- [x] Collision-safe creation.
+- [x] Idempotent retry tests.
 
 ## Phase 7 — Productivity
 - [ ] Search, command palette, quick capture.
