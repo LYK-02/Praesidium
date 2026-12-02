@@ -1,7 +1,9 @@
 pub mod commands;
 pub mod error;
+pub mod notes;
 pub mod workspace;
 
+use commands::notes::{create_note, read_note, write_note};
 use commands::shell::get_shell_info;
 use commands::workspace::{refresh_workspace, scan_workspace, select_workspace};
 use workspace::models::WorkspaceState;
@@ -15,7 +17,10 @@ pub fn run() {
             get_shell_info,
             select_workspace,
             scan_workspace,
-            refresh_workspace
+            refresh_workspace,
+            read_note,
+            write_note,
+            create_note
         ])
         .run(tauri::generate_context!())
         .expect("error while running praesidium application");

@@ -89,36 +89,7 @@ async fn run_scan_for_active(
     app: AppHandle,
     state: State<'_, WorkspaceState>,
 ) -> Result<WorkspaceScanResult, AppError> {
-    let active_ws = {
-        let guard = state.active.lock().map_err(|_| {
-            AppError::new(
-                "WORKSPACE_STATE_LOCKED",
-                "Unable to read active workspace state.",
-                None,
-                true,
-                Some("retry"),
-            )
-        })?;
-        guard.clone().ok_or_else(|| {
-            AppError::new(
-                "WORKSPACE_NOT_FOUND",
-                "No workspace folder is currently selected.",
-                None,
-                true,
-                Some("choose_workspace"),
-            )
-        })?
-    };
-
-    if active_ws.id != workspace_id {
-        return Err(AppError::new(
-            "WORKSPACE_NOT_FOUND",
-            "Requested workspace ID is no longer active.",
-            None,
-            true,
-            Some("choose_workspace"),
-        ));
-    }
+    let active_ws = state.get_active(&workspace_id)?;
 
     let app_for_scan = app.clone();
     let ws_id = active_ws.id.clone();

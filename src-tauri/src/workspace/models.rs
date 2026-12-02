@@ -1,7 +1,10 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
+
+use crate::error::AppError;
 
 /// Entity classification matching `docs/architecture/DATABASE_SCHEMA.md`.
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
@@ -101,6 +104,51 @@ pub struct ActiveWorkspace {
 #[derive(Debug, Default)]
 pub struct WorkspaceState {
     pub active: Mutex<Option<ActiveWorkspace>>,
+}
+
+impl WorkspaceState {
+    /// Clone the active workspace snapshot only if `workspace_id` matches the authorized root.
+    pub fn get_active(&self, workspace_id: &str) -> Result<ActiveWorkspace, AppError> {
+        let active_ws = {
+            let guard = self.active.lock().map_err(|_| {
+                AppError::new(
+                    "WORKSPACE_STATE_LOCKED",
+                    "Unable to read active workspace state.",
+                    None,
+                    true,
+                    Some("retry"),
+                )
+            })?;
+            guard.clone().ok_or_else(|| {
+                AppError::new(
+                    "WORKSPACE_NOT_FOUND",
+                    "No workspace folder is currently selected.",
+                    None,
+                    true,
+                    Some("choose_workspace"),
+                )
+            })?
+        };
+
+        if active_ws.id != workspace_id {
+            return Err(AppError::new(
+                "WORKSPACE_NOT_FOUND",
+                "Requested workspace ID is no longer active.",
+                None,
+                true,
+                Some("choose_workspace"),
+            ));
+        }
+
+        Ok(active_ws)
+    }
+}
+
+/// Convert `SystemTime` into integer Unix epoch milliseconds cleanly.
+pub fn system_time_millis(time: SystemTime) -> Option<u64> {
+    time.duration_since(UNIX_EPOCH)
+        .ok()
+        .and_then(|d| u64::try_from(d.as_millis()).ok())
 }
 
 /// Compute a stable deterministic FNV-1a identifier for a canonical workspace path.
