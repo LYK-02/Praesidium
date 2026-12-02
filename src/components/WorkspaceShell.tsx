@@ -1,5 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BastionMark, EmptyWorkspaceEmblem } from "./BrandMark";
+import {
+  CommandPaletteModal,
+  type PaletteCommand,
+} from "../features/command-palette/CommandPaletteModal";
+import { ExportSubjectModal } from "../features/export/ExportSubjectModal";
+import { computeStaticGraphLayout } from "../features/graph/graphLayout";
+import { isTextEditingTarget } from "../features/productivity/shortcuts";
+import { SidebarSearch } from "../features/search/SidebarSearch";
+import { revalidateSearchTarget } from "../features/search/searchClient";
+import type { SearchMatchItem } from "../features/search/types";
 import {
   fetchShellInfo,
   type ShellConnectionResult,
@@ -18,9 +28,10 @@ import {
 } from "../features/watcher/watcherClient";
 import { useBrainstormStore } from "../state/brainstormStore";
 import { useEditorStore, type PendingNavigation } from "../state/editorStore";
-import { useWorkspaceStore } from "../state/workspaceStore";
 import { useGraphStore } from "../state/graphStore";
+import { useSearchStore } from "../state/searchStore";
 import { useUiStore } from "../state/uiStore";
+import { useWorkspaceStore } from "../state/workspaceStore";
 
 const SHORTCUTS = [
   { keys: "Ctrl+K", label: "Command palette" },
@@ -67,8 +78,11 @@ export function WorkspaceShell() {
   );
   const [createModal, setCreateModal] =
     useState<CreateModalDraft>(CLOSED_CREATE_MODAL);
+  const [exportSubjectTarget, setExportSubjectTarget] =
+    useState<GraphNode | null>(null);
   const [pendingBoardNav, setPendingBoardNav] =
     useState<PendingNavigation | null>(null);
+  const quickCaptureHandlerRef = useRef<() => void>(() => {});
 
   const workspace = useWorkspaceStore((s) => s.workspace);
   const scanStatus = useWorkspaceStore((s) => s.scanStatus);
@@ -88,20 +102,26 @@ export function WorkspaceShell() {
 
   const selectedNodeId = useGraphStore((s) => s.selectedNodeId);
   const hoveredNodeId = useGraphStore((s) => s.hoveredNodeId);
+  const focusedClusterNodeId = useGraphStore((s) => s.focusedClusterNodeId);
   const camera = useGraphStore((s) => s.camera);
   const selectNode = useGraphStore((s) => s.selectNode);
   const setHoveredNode = useGraphStore((s) => s.setHoveredNode);
+  const focusCluster = useGraphStore((s) => s.focusCluster);
+  const setCamera = useGraphStore((s) => s.setCamera);
   const panBy = useGraphStore((s) => s.panBy);
   const zoomBy = useGraphStore((s) => s.zoomBy);
   const resetCamera = useGraphStore((s) => s.resetCamera);
 
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const contextOpen = useUiStore((s) => s.contextOpen);
+  const commandPaletteOpen = useUiStore((s) => s.commandPaletteOpen);
   const subjectContextTab = useUiStore((s) => s.subjectContextTab);
   const expandedIds = useUiStore((s) => s.expandedIds);
   const warningsDismissed = useUiStore((s) => s.warningsDismissed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const toggleContext = useUiStore((s) => s.toggleContext);
+  const closeCommandPalette = useUiStore((s) => s.closeCommandPalette);
+  const toggleCommandPalette = useUiStore((s) => s.toggleCommandPalette);
   const setSubjectContextTab = useUiStore((s) => s.setSubjectContextTab);
   const toggleExpanded = useUiStore((s) => s.toggleExpanded);
   const seedExpandedDefaults = useUiStore((s) => s.seedExpandedDefaults);
@@ -181,7 +201,13 @@ export function WorkspaceShell() {
 
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      const hasModifier = event.ctrlKey || event.metaKey;
+      if (!hasModifier) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+
+      if (key === "s") {
         const editorState = useEditorStore.getState();
         if (editorState.activeRelativePath) {
           event.preventDefault();
@@ -201,11 +227,45 @@ export function WorkspaceShell() {
           event.preventDefault();
           void boardState.retrySave();
         }
+        return;
+      }
+
+      if (event.altKey || event.shiftKey || isTextEditingTarget(event.target)) {
+        return;
+      }
+
+      const blockingModalOpen =
+        createModal.open ||
+        Boolean(exportSubjectTarget) ||
+        Boolean(pendingNavigation) ||
+        Boolean(pendingBoardNav);
+
+      if (key === "k" && !blockingModalOpen) {
+        event.preventDefault();
+        toggleCommandPalette();
+        return;
+      }
+
+      if (
+        key === "n" &&
+        !blockingModalOpen &&
+        !useUiStore.getState().commandPaletteOpen &&
+        useWorkspaceStore.getState().workspace
+      ) {
+        event.preventDefault();
+        quickCaptureHandlerRef.current();
       }
     };
     window.addEventListener("keydown", onWindowKeyDown);
     return () => window.removeEventListener("keydown", onWindowKeyDown);
-  }, [handleRefresh]);
+  }, [
+    handleRefresh,
+    createModal.open,
+    exportSubjectTarget,
+    pendingNavigation,
+    pendingBoardNav,
+    toggleCommandPalette,
+  ]);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -268,6 +328,8 @@ export function WorkspaceShell() {
     if (res) {
       resetEditor();
       resetBrainstorm();
+      useSearchStore.getState().reset();
+      setExportSubjectTarget(null);
       setSubjectContextTab("details");
       seedExpandedDefaults(res.nodes);
       selectNode("root");
@@ -383,29 +445,117 @@ export function WorkspaceShell() {
     return "";
   }, [selectedNode]);
 
-  const openCreateModal = (overrides?: Partial<CreateModalDraft>) => {
-    const targetFolder = overrides?.folderRelativePath ?? defaultCreateFolder;
-    const isSaveAsRecovery = Boolean(overrides?.initialContent);
-    if (!isSaveAsRecovery && !requestCreateNote(targetFolder)) {
-      return;
+  const defaultQuickCaptureFolder = useMemo(() => {
+    if (defaultCreateFolder) {
+      return defaultCreateFolder;
     }
-    if (
-      !isSaveAsRecovery &&
-      useBrainstormStore.getState().hasUnsavedChanges()
-    ) {
-      setPendingBoardNav({
-        kind: "create_note",
+    const firstSubject = [...folderNodes]
+      .filter((n) => n.type === "subject")
+      .sort((a, b) => a.relativePath.localeCompare(b.relativePath))[0];
+    if (firstSubject) {
+      return firstSubject.relativePath;
+    }
+    const firstFolder = [...folderNodes].sort((a, b) =>
+      a.relativePath.localeCompare(b.relativePath),
+    )[0];
+    return firstFolder?.relativePath ?? "";
+  }, [defaultCreateFolder, folderNodes]);
+
+  const openCreateModal = useCallback(
+    (overrides?: Partial<CreateModalDraft>) => {
+      const targetFolder = overrides?.folderRelativePath ?? defaultCreateFolder;
+      const isSaveAsRecovery = Boolean(overrides?.initialContent);
+      if (!isSaveAsRecovery && !requestCreateNote(targetFolder)) {
+        return;
+      }
+      if (
+        !isSaveAsRecovery &&
+        useBrainstormStore.getState().hasUnsavedChanges()
+      ) {
+        setPendingBoardNav({
+          kind: "create_note",
+          folderRelativePath: targetFolder,
+        });
+        return;
+      }
+      setCreateModal({
+        open: true,
         folderRelativePath: targetFolder,
+        initialTitle: overrides?.initialTitle ?? "",
+        initialContent: overrides?.initialContent ?? "",
+        heading: overrides?.heading ?? "New Markdown note",
       });
+    },
+    [defaultCreateFolder, requestCreateNote],
+  );
+
+  const openQuickCaptureModal = useCallback(() => {
+    openCreateModal({
+      heading: "Quick capture note",
+      folderRelativePath: defaultQuickCaptureFolder,
+    });
+  }, [openCreateModal, defaultQuickCaptureFolder]);
+
+  useEffect(() => {
+    quickCaptureHandlerRef.current = openQuickCaptureModal;
+  }, [openQuickCaptureModal]);
+
+  const focusCameraOnNode = useCallback(
+    (nodeId: string) => {
+      const currentNodes = useWorkspaceStore.getState().nodes;
+      const currentEdges = useWorkspaceStore.getState().edges;
+      const layout = computeStaticGraphLayout(currentNodes, currentEdges);
+      const pos = layout.nodes.find((n) => n.id === nodeId);
+      if (!pos) {
+        return;
+      }
+      const nextZoom = Math.max(useGraphStore.getState().camera.zoom, 1.15);
+      setCamera({
+        x: -pos.x * nextZoom,
+        y: -pos.y * nextZoom,
+        zoom: nextZoom,
+      });
+    },
+    [setCamera],
+  );
+
+  const handleSelectSearchMatch = async (item: SearchMatchItem) => {
+    if (!workspace) {
       return;
     }
-    setCreateModal({
-      open: true,
-      folderRelativePath: targetFolder,
-      initialTitle: overrides?.initialTitle ?? "",
-      initialContent: overrides?.initialContent ?? "",
-      heading: overrides?.heading ?? "New Markdown note",
-    });
+    try {
+      const check = await revalidateSearchTarget(
+        workspace.id,
+        item.relativePath,
+      );
+      if (!check.exists || !check.nodeId) {
+        const notice = `Search target "${item.title}" no longer exists on disk. Workspace refreshed.`;
+        useSearchStore.getState().setStaleNotice(notice);
+        await handleRefresh({ silent: true });
+        const activeQuery = useSearchStore.getState().query.trim();
+        if (activeQuery) {
+          await useSearchStore.getState().runSearch(workspace.id, activeQuery);
+          useSearchStore.getState().setStaleNotice(notice);
+        }
+        return;
+      }
+
+      if (
+        !useWorkspaceStore.getState().nodes.some((n) => n.id === check.nodeId)
+      ) {
+        await handleRefresh({ silent: true });
+      }
+      useSearchStore.getState().setStaleNotice(null);
+      handleSelectNode(check.nodeId);
+      focusCameraOnNode(check.nodeId);
+    } catch (err) {
+      const appErr = err as { message?: string };
+      useSearchStore
+        .getState()
+        .setStaleNotice(
+          appErr?.message ?? "Unable to open search result on disk.",
+        );
+    }
   };
 
   const handleCreateNoteSubmit = async (
@@ -429,6 +579,7 @@ export function WorkspaceShell() {
       expandAncestors(created.nodeId, refreshed.nodes);
     }
     selectNode(created.nodeId);
+    focusCameraOnNode(created.nodeId);
     if (!useUiStore.getState().contextOpen) {
       toggleContext();
     }
@@ -598,6 +749,170 @@ export function WorkspaceShell() {
     canHaveBrainstorm && subjectContextTab === "brainstorm" && !isNoteSelected,
   );
 
+  const paletteCommands: PaletteCommand[] = (() => {
+    const cmds: PaletteCommand[] = [];
+    if (workspace && scanStatus !== "scanning") {
+      cmds.push({
+        id: "cmd:quick-capture",
+        label: "Quick capture note",
+        detail: "Create a Markdown note in a chosen subject",
+        shortcut: "Ctrl+N",
+        group: "command",
+        onExecute: openQuickCaptureModal,
+      });
+      cmds.push({
+        id: "cmd:search-sidebar",
+        label: "Search notes in sidebar",
+        detail: "Jump cursor to local workspace search",
+        group: "command",
+        onExecute: () => {
+          if (!useUiStore.getState().sidebarOpen) {
+            toggleSidebar();
+          }
+          window.requestAnimationFrame(() => {
+            document.getElementById("praesidium-sidebar-search")?.focus();
+          });
+        },
+      });
+    }
+    if (workspace && canHaveBrainstorm && selectedNode) {
+      cmds.push({
+        id: "cmd:open-brainstorm",
+        label: `Open brainstorm board (${selectedNode.name})`,
+        detail: selectedNode.relativePath,
+        group: "command",
+        onExecute: () => {
+          setSubjectContextTab("brainstorm");
+          if (!useUiStore.getState().contextOpen) {
+            toggleContext();
+          }
+        },
+      });
+      cmds.push({
+        id: "cmd:export-subject",
+        label: `Export subject as Markdown (${selectedNode.name})`,
+        detail: selectedNode.relativePath,
+        group: "command",
+        onExecute: () => setExportSubjectTarget(selectedNode),
+      });
+    }
+    if (
+      hasGraphData &&
+      selectedNode &&
+      selectedNode.id !== "root" &&
+      focusedClusterNodeId !== selectedNode.id
+    ) {
+      cmds.push({
+        id: "cmd:focus-cluster",
+        label: `Focus graph cluster (${selectedNode.name})`,
+        detail: "Emphasize subtree and connected wikilinks",
+        group: "command",
+        onExecute: () => {
+          focusCluster(selectedNode.id);
+          focusCameraOnNode(selectedNode.id);
+        },
+      });
+    }
+    if (hasGraphData && focusedClusterNodeId) {
+      cmds.push({
+        id: "cmd:clear-focus-cluster",
+        label: "Show all graph nodes",
+        detail: "Clear cluster focus filter",
+        group: "command",
+        onExecute: () => focusCluster(null),
+      });
+    }
+    if (workspace && selectedNodeId !== "root") {
+      cmds.push({
+        id: "cmd:go-root",
+        label: "Go to workspace root",
+        detail: workspace.name,
+        group: "command",
+        onExecute: () => {
+          handleSelectNode("root");
+          resetCamera();
+        },
+      });
+    }
+    if (hasGraphData) {
+      cmds.push({
+        id: "cmd:reset-view",
+        label: "Reset graph view",
+        detail: "Restore default zoom, pan, and cluster focus",
+        group: "command",
+        onExecute: resetCamera,
+      });
+    }
+    if (workspace && scanStatus !== "scanning") {
+      cmds.push({
+        id: "cmd:refresh-workspace",
+        label: "Refresh workspace",
+        detail: "Rescan folders, notes, and wikilinks",
+        group: "command",
+        onExecute: () => void handleRefresh(),
+      });
+    }
+    if (
+      workspace &&
+      activeRelativePath &&
+      editorBuffer !== savedContent &&
+      editorStatus !== "saving" &&
+      editorStatus !== "conflict" &&
+      editorStatus !== "missing"
+    ) {
+      cmds.push({
+        id: "cmd:save-note",
+        label: `Save current note (${activeTitle ?? activeRelativePath})`,
+        detail: activeRelativePath,
+        shortcut: "Ctrl+S",
+        group: "command",
+        onExecute: () => {
+          void useEditorStore
+            .getState()
+            .saveNote()
+            .then((ok) => {
+              if (ok) {
+                void handleRefresh({ silent: true });
+              }
+            });
+        },
+      });
+    }
+    if (workspace && isNoteSelected) {
+      cmds.push({
+        id: "cmd:toggle-preview",
+        label: "Toggle note preview",
+        detail: "Switch between Markdown editor and preview",
+        group: "command",
+        onExecute: () => {
+          const ed = useEditorStore.getState();
+          ed.setViewMode(ed.viewMode === "preview" ? "edit" : "preview");
+        },
+      });
+    }
+    cmds.push({
+      id: "cmd:toggle-sidebar",
+      label: sidebarOpen ? "Hide sidebar" : "Show sidebar",
+      group: "command",
+      onExecute: toggleSidebar,
+    });
+    cmds.push({
+      id: "cmd:toggle-context",
+      label: contextOpen ? "Hide context panel" : "Show context panel",
+      group: "command",
+      onExecute: toggleContext,
+    });
+    if (scanStatus !== "selecting" && scanStatus !== "scanning") {
+      cmds.push({
+        id: "cmd:choose-workspace",
+        label: workspace ? "Change workspace folder" : "Choose workspace",
+        group: "command",
+        onExecute: () => void handleChooseWorkspace(),
+      });
+    }
+    return cmds;
+  })();
+
   const effectiveModalPending = pendingNavigation ?? pendingBoardNav;
   const modalSourceKind: "note" | "board" = pendingNavigation
     ? "note"
@@ -629,6 +944,14 @@ export function WorkspaceShell() {
         </div>
 
         <div className="shell-actions">
+          <button
+            type="button"
+            className="shell-button"
+            title="Command palette (Ctrl+K)"
+            onClick={toggleCommandPalette}
+          >
+            Commands
+          </button>
           {workspace && (
             <>
               <button
@@ -816,6 +1139,13 @@ export function WorkspaceShell() {
               )}
             </section>
 
+            {workspace && (
+              <SidebarSearch
+                workspaceId={workspace.id}
+                onSelectMatch={handleSelectSearchMatch}
+              />
+            )}
+
             {nodes.length > 0 && (
               <section className="panel-section panel-tree">
                 <h2 className="section-heading">Hierarchy</h2>
@@ -920,12 +1250,18 @@ export function WorkspaceShell() {
               edges={edges}
               selectedNodeId={selectedNodeId}
               hoveredNodeId={hoveredNodeId}
+              focusedClusterNodeId={focusedClusterNodeId}
               camera={camera}
               onSelectNode={handleSelectNode}
               onHoverNode={setHoveredNode}
               onPanBy={panBy}
               onZoomBy={zoomBy}
               onResetCamera={resetCamera}
+              onFocusCluster={(nodeId) => {
+                focusCluster(nodeId);
+                focusCameraOnNode(nodeId);
+              }}
+              onClearFocusCluster={() => focusCluster(null)}
             />
           )}
         </main>
@@ -1100,12 +1436,39 @@ export function WorkspaceShell() {
                     </div>
                   </dl>
                   {canHaveBrainstorm && (
+                    <>
+                      <button
+                        type="button"
+                        className="primary-button full-width"
+                        onClick={() => setSubjectContextTab("brainstorm")}
+                      >
+                        Open brainstorm
+                      </button>
+                      <button
+                        type="button"
+                        className="shell-button full-width"
+                        onClick={() => setExportSubjectTarget(selectedNode)}
+                      >
+                        Export subject
+                      </button>
+                    </>
+                  )}
+                  {selectedNode.id !== "root" && (
                     <button
                       type="button"
-                      className="primary-button full-width"
-                      onClick={() => setSubjectContextTab("brainstorm")}
+                      className="shell-button full-width"
+                      onClick={() => {
+                        if (focusedClusterNodeId === selectedNode.id) {
+                          focusCluster(null);
+                        } else {
+                          focusCluster(selectedNode.id);
+                          focusCameraOnNode(selectedNode.id);
+                        }
+                      }}
                     >
-                      Open brainstorm
+                      {focusedClusterNodeId === selectedNode.id
+                        ? "Show all graph nodes"
+                        : "Focus graph cluster"}
                     </button>
                   )}
                   {workspace && (
@@ -1235,6 +1598,43 @@ export function WorkspaceShell() {
           heading={createModal.heading}
           onCancel={() => setCreateModal(CLOSED_CREATE_MODAL)}
           onSubmit={handleCreateNoteSubmit}
+        />
+      )}
+
+      {exportSubjectTarget && workspace && (
+        <ExportSubjectModal
+          key={`${workspace.id}:${exportSubjectTarget.relativePath}`}
+          open={Boolean(exportSubjectTarget)}
+          workspaceId={workspace.id}
+          subjectNode={exportSubjectTarget}
+          onClose={() => setExportSubjectTarget(null)}
+        />
+      )}
+
+      {commandPaletteOpen && (
+        <CommandPaletteModal
+          open={commandPaletteOpen}
+          commands={paletteCommands}
+          nodes={nodes}
+          hasWorkspace={Boolean(workspace)}
+          onClose={closeCommandPalette}
+          onSelectNode={(nodeId) => {
+            handleSelectNode(nodeId);
+            focusCameraOnNode(nodeId);
+          }}
+          onSearchNotesQuery={(nextQuery) => {
+            if (!workspace) {
+              return;
+            }
+            if (!useUiStore.getState().sidebarOpen) {
+              toggleSidebar();
+            }
+            useSearchStore.getState().setQuery(nextQuery);
+            void useSearchStore.getState().runSearch(workspace.id, nextQuery);
+            window.requestAnimationFrame(() => {
+              document.getElementById("praesidium-sidebar-search")?.focus();
+            });
+          }}
         />
       )}
 

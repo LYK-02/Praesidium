@@ -9,9 +9,11 @@ export interface GraphCamera {
 interface GraphStoreState {
   selectedNodeId: string | null;
   hoveredNodeId: string | null;
+  focusedClusterNodeId: string | null;
   camera: GraphCamera;
   selectNode: (nodeId: string | null) => void;
   setHoveredNode: (nodeId: string | null) => void;
+  focusCluster: (nodeId: string | null) => void;
   setCamera: (camera: GraphCamera) => void;
   panBy: (dx: number, dy: number) => void;
   zoomBy: (factor: number) => void;
@@ -30,11 +32,17 @@ export function clampZoom(zoom: number): number {
 export const useGraphStore = create<GraphStoreState>((set) => ({
   selectedNodeId: null,
   hoveredNodeId: null,
+  focusedClusterNodeId: null,
   camera: { ...DEFAULT_CAMERA },
 
   selectNode: (nodeId) => set({ selectedNodeId: nodeId }),
 
   setHoveredNode: (nodeId) => set({ hoveredNodeId: nodeId }),
+
+  focusCluster: (nodeId) =>
+    set({
+      focusedClusterNodeId: nodeId === "root" ? null : nodeId,
+    }),
 
   setCamera: (camera) =>
     set({
@@ -62,5 +70,9 @@ export const useGraphStore = create<GraphStoreState>((set) => ({
       },
     })),
 
-  resetCamera: () => set({ camera: { ...DEFAULT_CAMERA } }),
+  resetCamera: () =>
+    set({
+      camera: { ...DEFAULT_CAMERA },
+      focusedClusterNodeId: null,
+    }),
 }));

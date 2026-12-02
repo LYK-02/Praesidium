@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { restoreElementFocus } from "../productivity/shortcuts";
 import type { AppError, GraphNode } from "../workspace/types";
 
 interface CreateNoteModalProps {
@@ -15,7 +16,7 @@ interface CreateNoteModalProps {
   ) => Promise<void>;
 }
 
-/** Accessible dialog for collision-safe Markdown note creation inside a selected folder. */
+/** Accessible dialog for collision-safe Markdown note creation and Quick Capture inside a selected subject (`Ctrl+N`). */
 export function CreateNoteModal({
   folders,
   defaultFolderRelativePath,
@@ -32,6 +33,14 @@ export function CreateNoteModal({
   const [error, setError] = useState<AppError | null>(null);
 
   const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+  }, []);
 
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
@@ -40,7 +49,9 @@ export function CreateNoteModal({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !submitting) {
         event.preventDefault();
+        const prev = previousFocusRef.current;
         onCancel();
+        restoreElementFocus(prev);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -145,7 +156,11 @@ export function CreateNoteModal({
               type="button"
               className="shell-button"
               disabled={submitting}
-              onClick={onCancel}
+              onClick={() => {
+                const prev = previousFocusRef.current;
+                onCancel();
+                restoreElementFocus(prev);
+              }}
             >
               Cancel
             </button>

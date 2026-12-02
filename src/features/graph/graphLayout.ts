@@ -139,12 +139,16 @@ export function computeStaticGraphLayout(
     };
   });
 
-  const simLinks: ForceSimLink[] = rawEdges.map((e) => ({
-    id: e.id,
-    source: e.sourceId,
-    target: e.targetId,
-    edgeType: e.type,
-  }));
+  const simLinks: ForceSimLink[] = rawEdges
+    .filter(
+      (e) => neighborsById.has(e.sourceId) && neighborsById.has(e.targetId),
+    )
+    .map((e) => ({
+      id: e.id,
+      source: e.sourceId,
+      target: e.targetId,
+      edgeType: e.type,
+    }));
 
   const simulation = forceSimulation<ForceSimNode>(simNodes)
     .force(

@@ -13,12 +13,70 @@ interface GraphCanvasProps {
   edges: GraphEdge[];
   selectedNodeId: string | null;
   hoveredNodeId: string | null;
+  focusedClusterNodeId?: string | null;
   camera: GraphCamera;
   onSelectNode: (nodeId: string) => void;
   onHoverNode: (nodeId: string | null) => void;
   onPanBy: (dx: number, dy: number) => void;
   onZoomBy: (factor: number) => void;
   onResetCamera: () => void;
+  onFocusCluster?: (nodeId: string) => void;
+  onClearFocusCluster?: () => void;
+}
+
+function computeClusterMembers(
+  focusedId: string | null,
+  nodes: GraphNode[],
+  edges: GraphEdge[],
+): Set<string> | null {
+  if (!focusedId) {
+    return null;
+  }
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  if (!byId.has(focusedId)) {
+    return null;
+  }
+
+  const subtree = new Set<string>([focusedId]);
+  const childrenByParent = new Map<string, string[]>();
+  for (const node of nodes) {
+    if (node.parentId) {
+      const list = childrenByParent.get(node.parentId) ?? [];
+      list.push(node.id);
+      childrenByParent.set(node.parentId, list);
+    }
+  }
+
+  const queue = [focusedId];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current) continue;
+    for (const childId of childrenByParent.get(current) ?? []) {
+      if (!subtree.has(childId)) {
+        subtree.add(childId);
+        queue.push(childId);
+      }
+    }
+  }
+
+  const members = new Set<string>(subtree);
+  let ancestor = byId.get(focusedId)?.parentId;
+  while (ancestor) {
+    members.add(ancestor);
+    ancestor = byId.get(ancestor)?.parentId;
+  }
+
+  for (const edge of edges) {
+    if (edge.type === "wikilink") {
+      if (subtree.has(edge.sourceId)) {
+        members.add(edge.targetId);
+      } else if (subtree.has(edge.targetId)) {
+        members.add(edge.sourceId);
+      }
+    }
+  }
+
+  return members;
 }
 
 const NODE_COLORS: Record<NodeType, number> = {
@@ -51,12 +109,15 @@ export function GraphCanvas({
   edges,
   selectedNodeId,
   hoveredNodeId,
+  focusedClusterNodeId = null,
   camera,
   onSelectNode,
   onHoverNode,
   onPanBy,
   onZoomBy,
   onResetCamera,
+  onFocusCluster,
+  onClearFocusCluster,
 }: GraphCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<Container | null>(null);
@@ -76,6 +137,19 @@ export function GraphCanvas({
   const layout = useMemo(
     () => computeStaticGraphLayout(nodes, edges),
     [nodes, edges],
+  );
+
+  const clusterMembers = useMemo(
+    () => computeClusterMembers(focusedClusterNodeId, nodes, edges),
+    [focusedClusterNodeId, nodes, edges],
+  );
+
+  const focusedClusterNode = useMemo(
+    () =>
+      focusedClusterNodeId
+        ? (nodes.find((n) => n.id === focusedClusterNodeId) ?? null)
+        : null,
+    [focusedClusterNodeId, nodes],
   );
 
   const callbacksRef = useRef({ onSelectNode, onHoverNode });
@@ -238,13 +312,20 @@ export function GraphCanvas({
     const activeNeighbors = activeFocusId
       ? layout.neighborsById.get(activeFocusId)
       : undefined;
+    const useClusterFilter = Boolean(clusterMembers && !hoveredNodeId);
 
     edgeGfx.clear();
     for (const edge of layout.edges) {
-      const highlighted =
-        activeFocusId !== null &&
-        (edge.sourceId === activeFocusId || edge.targetId === activeFocusId);
-      const dimmed = activeFocusId !== null && !highlighted;
+      const highlighted = useClusterFilter
+        ? Boolean(
+            clusterMembers?.has(edge.sourceId) &&
+            clusterMembers.has(edge.targetId),
+          )
+        : activeFocusId !== null &&
+          (edge.sourceId === activeFocusId || edge.targetId === activeFocusId);
+      const dimmed = useClusterFilter
+        ? !highlighted
+        : activeFocusId !== null && !highlighted;
       const isWikilink = edge.type === "wikilink";
       const strokeColor = isWikilink
         ? highlighted
@@ -253,7 +334,15 @@ export function GraphCanvas({
         : highlighted
           ? 0xc9c9d0
           : BORDER_HEX;
-      const alpha = dimmed ? 0.3 : highlighted ? 0.95 : isWikilink ? 0.8 : 0.72;
+      const alpha = dimmed
+        ? useClusterFilter
+          ? 0.14
+          : 0.3
+        : highlighted
+          ? 0.95
+          : isWikilink
+            ? 0.8
+            : 0.72;
       const width = isWikilink ? 1.8 : 1.25;
 
       if (isWikilink) {
@@ -287,8 +376,14 @@ export function GraphCanvas({
       if (!vis) continue;
       const isSelected = node.id === selectedNodeId;
       const isHovered = node.id === hoveredNodeId;
-      const isNeighbor = activeNeighbors ? activeNeighbors.has(node.id) : true;
-      const dimmed = activeFocusId !== null && !isNeighbor;
+      const isNeighbor = useClusterFilter
+        ? Boolean(clusterMembers?.has(node.id))
+        : activeNeighbors
+          ? activeNeighbors.has(node.id)
+          : true;
+      const dimmed = useClusterFilter
+        ? !isNeighbor
+        : activeFocusId !== null && !isNeighbor;
 
       vis.circle.clear();
       if (isSelected) {
@@ -298,26 +393,66 @@ export function GraphCanvas({
       }
       vis.circle
         .circle(0, 0, node.radius)
-        .fill({ color: NODE_COLORS[node.type], alpha: dimmed ? 0.45 : 1 })
+        .fill({
+          color: NODE_COLORS[node.type],
+          alpha: dimmed ? (useClusterFilter ? 0.2 : 0.45) : 1,
+        })
         .stroke({
           width: isSelected || isHovered ? 2 : 1.2,
           color: isSelected || isHovered ? ACCENT_HEX : SURFACE_HEX,
-          alpha: dimmed ? 0.55 : 1,
+          alpha: dimmed ? (useClusterFilter ? 0.25 : 0.55) : 1,
         });
 
       vis.label.style.fill = isSelected || isHovered ? TEXT_HEX : GREY_HEX;
-      vis.label.alpha = dimmed ? 0.55 : 1;
+      vis.label.alpha = dimmed ? (useClusterFilter ? 0.24 : 0.55) : 1;
     }
-  }, [layout, selectedNodeId, hoveredNodeId, camera, viewport, fallbackMode]);
+  }, [
+    layout,
+    selectedNodeId,
+    hoveredNodeId,
+    clusterMembers,
+    camera,
+    viewport,
+    fallbackMode,
+  ]);
 
   const activeFocusId = hoveredNodeId ?? selectedNodeId;
   const activeNeighbors = activeFocusId
     ? layout.neighborsById.get(activeFocusId)
     : undefined;
+  const useClusterFilter = Boolean(clusterMembers && !hoveredNodeId);
 
   return (
     <div className="graph-stage">
       <div className="graph-toolbar" role="toolbar" aria-label="Graph controls">
+        {focusedClusterNode && (
+          <>
+            <span className="graph-focus-pill mono">
+              Focus: {focusedClusterNode.name}
+            </span>
+            {onClearFocusCluster && (
+              <button
+                type="button"
+                className="shell-button"
+                onClick={onClearFocusCluster}
+              >
+                Show all
+              </button>
+            )}
+          </>
+        )}
+        {!focusedClusterNode &&
+          selectedNodeId &&
+          selectedNodeId !== "root" &&
+          onFocusCluster && (
+            <button
+              type="button"
+              className="shell-button"
+              onClick={() => onFocusCluster(selectedNodeId)}
+            >
+              Focus cluster
+            </button>
+          )}
         <button
           type="button"
           className="shell-button"
@@ -382,10 +517,14 @@ export function GraphCanvas({
               transform={`translate(${camera.x} ${camera.y}) scale(${camera.zoom})`}
             >
               {layout.edges.map((edge: PositionedEdge) => {
-                const highlighted =
-                  activeFocusId !== null &&
-                  (edge.sourceId === activeFocusId ||
-                    edge.targetId === activeFocusId);
+                const highlighted = useClusterFilter
+                  ? Boolean(
+                      clusterMembers?.has(edge.sourceId) &&
+                      clusterMembers.has(edge.targetId),
+                    )
+                  : activeFocusId !== null &&
+                    (edge.sourceId === activeFocusId ||
+                      edge.targetId === activeFocusId);
                 return (
                   <line
                     key={edge.id}
@@ -407,21 +546,39 @@ export function GraphCanvas({
                     strokeDasharray={
                       edge.type === "wikilink" ? "4 3" : undefined
                     }
-                    opacity={activeFocusId && !highlighted ? 0.35 : 0.9}
+                    opacity={
+                      useClusterFilter
+                        ? highlighted
+                          ? 0.95
+                          : 0.16
+                        : activeFocusId && !highlighted
+                          ? 0.35
+                          : 0.9
+                    }
                   />
                 );
               })}
 
               {layout.nodes.map((node: PositionedNode) => {
                 const isSelected = node.id === selectedNodeId;
-                const isNeighbor = activeNeighbors
-                  ? activeNeighbors.has(node.id)
-                  : true;
+                const isNeighbor = useClusterFilter
+                  ? Boolean(clusterMembers?.has(node.id))
+                  : activeNeighbors
+                    ? activeNeighbors.has(node.id)
+                    : true;
                 return (
                   <g
                     key={node.id}
                     transform={`translate(${node.x} ${node.y})`}
-                    opacity={activeFocusId && !isNeighbor ? 0.5 : 1}
+                    opacity={
+                      useClusterFilter
+                        ? isNeighbor
+                          ? 1
+                          : 0.2
+                        : activeFocusId && !isNeighbor
+                          ? 0.5
+                          : 1
+                    }
                   >
                     <circle
                       r={node.radius}

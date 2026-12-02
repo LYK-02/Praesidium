@@ -6,11 +6,15 @@ export type SubjectContextTab = "details" | "brainstorm";
 interface UiStoreState {
   sidebarOpen: boolean;
   contextOpen: boolean;
+  commandPaletteOpen: boolean;
   subjectContextTab: SubjectContextTab;
   expandedIds: Record<string, boolean>;
   warningsDismissed: boolean;
   toggleSidebar: () => void;
   toggleContext: () => void;
+  openCommandPalette: () => void;
+  closeCommandPalette: () => void;
+  toggleCommandPalette: () => void;
   setSubjectContextTab: (tab: SubjectContextTab) => void;
   toggleExpanded: (nodeId: string) => void;
   seedExpandedDefaults: (nodes: GraphNode[]) => void;
@@ -23,6 +27,7 @@ interface UiStoreState {
 export const useUiStore = create<UiStoreState>((set) => ({
   sidebarOpen: true,
   contextOpen: true,
+  commandPaletteOpen: false,
   subjectContextTab: "details",
   expandedIds: { root: true },
   warningsDismissed: false,
@@ -30,6 +35,13 @@ export const useUiStore = create<UiStoreState>((set) => ({
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
 
   toggleContext: () => set((state) => ({ contextOpen: !state.contextOpen })),
+
+  openCommandPalette: () => set({ commandPaletteOpen: true }),
+
+  closeCommandPalette: () => set({ commandPaletteOpen: false }),
+
+  toggleCommandPalette: () =>
+    set((state) => ({ commandPaletteOpen: !state.commandPaletteOpen })),
 
   setSubjectContextTab: (tab) => set({ subjectContextTab: tab }),
 
