@@ -7,6 +7,7 @@ import { MarkdownPreview } from "./MarkdownPreview";
 interface NotePanelProps {
   selectedNode: GraphNode;
   onRefreshWorkspace?: () => Promise<void>;
+  onSelectNodeId?: (nodeId: string) => void;
   onOpenSaveAs?: (suggestedTitle: string, currentContent: string) => void;
 }
 
@@ -43,6 +44,7 @@ function shortRevision(revision: string | null): string {
 export function NotePanel({
   selectedNode,
   onRefreshWorkspace,
+  onSelectNodeId,
   onOpenSaveAs,
 }: NotePanelProps) {
   const activeRelativePath = useEditorStore((s) => s.activeRelativePath);
@@ -57,6 +59,7 @@ export function NotePanel({
   const viewMode = useEditorStore((s) => s.viewMode);
   const error = useEditorStore((s) => s.error);
   const conflict = useEditorStore((s) => s.conflict);
+  const externalUpdateNotice = useEditorStore((s) => s.externalUpdateNotice);
   const editorDocVersion = useEditorStore((s) => s.editorDocVersion);
 
   const setBuffer = useEditorStore((s) => s.setBuffer);
@@ -67,6 +70,10 @@ export function NotePanel({
     (s) => s.overwriteConflictWithLocal,
   );
   const recreateMissingNote = useEditorStore((s) => s.recreateMissingNote);
+  const openMovedTarget = useEditorStore((s) => s.openMovedTarget);
+  const dismissExternalUpdateNotice = useEditorStore(
+    (s) => s.dismissExternalUpdateNotice,
+  );
   const clearError = useEditorStore((s) => s.clearError);
 
   const [showCompare, setShowCompare] = useState(false);
@@ -119,6 +126,13 @@ export function NotePanel({
     const ok = await recreateMissingNote();
     if (ok && onRefreshWorkspace) {
       await onRefreshWorkspace();
+    }
+  };
+
+  const handleOpenMovedTarget = async () => {
+    const newNodeId = await openMovedTarget();
+    if (newNodeId && onSelectNodeId) {
+      onSelectNodeId(newNodeId);
     }
   };
 
@@ -335,10 +349,23 @@ export function NotePanel({
             </span>
           </div>
           <div className="recovery-actions">
-            {buffer.length > 0 && (
+            {conflict?.movedToRelativePath && (
               <button
                 type="button"
                 className="primary-button"
+                onClick={() => void handleOpenMovedTarget()}
+              >
+                Open moved note
+              </button>
+            )}
+            {buffer.length > 0 && (
+              <button
+                type="button"
+                className={
+                  conflict?.movedToRelativePath
+                    ? "shell-button"
+                    : "primary-button"
+                }
                 onClick={() => void handleRecreateMissing()}
               >
                 Recreate file
@@ -364,6 +391,23 @@ export function NotePanel({
             </button>
           </div>
         </section>
+      )}
+
+      {externalUpdateNotice && (
+        <div
+          className="inline-confirm-bar"
+          role="status"
+          data-testid="note-external-notice"
+        >
+          <span>{externalUpdateNotice}</span>
+          <button
+            type="button"
+            className="shell-button"
+            onClick={dismissExternalUpdateNotice}
+          >
+            Dismiss
+          </button>
+        </div>
       )}
 
       {status === "error" && error && (

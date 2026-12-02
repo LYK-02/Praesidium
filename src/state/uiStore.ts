@@ -10,6 +10,7 @@ interface UiStoreState {
   toggleContext: () => void;
   toggleExpanded: (nodeId: string) => void;
   seedExpandedDefaults: (nodes: GraphNode[]) => void;
+  mergeExpandedDefaults: (nodes: GraphNode[]) => void;
   expandAncestors: (nodeId: string, nodes: GraphNode[]) => void;
   dismissWarnings: () => void;
   resetWarningsDismissed: () => void;
@@ -42,6 +43,23 @@ export const useUiStore = create<UiStoreState>((set) => ({
         }
       }
       return { expandedIds: next, warningsDismissed: false };
+    }),
+
+  mergeExpandedDefaults: (nodes) =>
+    set((state) => {
+      const next: Record<string, boolean> = {
+        ...state.expandedIds,
+        root: true,
+      };
+      for (const node of nodes) {
+        if (
+          (node.type === "semester" || node.type === "subject") &&
+          next[node.id] === undefined
+        ) {
+          next[node.id] = true;
+        }
+      }
+      return { expandedIds: next };
     }),
 
   expandAncestors: (nodeId, nodes) =>

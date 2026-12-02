@@ -5,6 +5,10 @@ import {
   scanWorkspace,
 } from "../features/workspace/workspaceClient";
 import type {
+  WatcherStatusEvent,
+  WorkspaceChangedEvent,
+} from "../features/watcher/types";
+import type {
   AppError,
   GraphEdge,
   GraphNode,
@@ -14,6 +18,12 @@ import type {
 } from "../features/workspace/types";
 
 export type ScanStatus = "idle" | "selecting" | "scanning" | "ready" | "error";
+
+export interface WatcherBannerNotice {
+  code: string;
+  message: string;
+  kind: "warning" | "error";
+}
 
 interface WorkspaceStoreState {
   workspace: WorkspaceDescriptor | null;
@@ -26,9 +36,14 @@ interface WorkspaceStoreState {
   scannedAt: number | null;
   error: AppError | null;
   scanRequestSeq: number;
+  watcherStatus: WatcherStatusEvent | null;
+  watcherBanner: WatcherBannerNotice | null;
   chooseWorkspace: () => Promise<WorkspaceScanResult | null>;
   refresh: () => Promise<WorkspaceScanResult | null>;
   loadScanResult: (result: WorkspaceScanResult) => void;
+  applyWatcherEvent: (event: WorkspaceChangedEvent) => void;
+  setWatcherStatus: (status: WatcherStatusEvent) => void;
+  dismissWatcherBanner: () => void;
   clearError: () => void;
   reset: () => void;
 }
@@ -44,6 +59,8 @@ const INITIAL_DATA = {
   scannedAt: null,
   error: null as AppError | null,
   scanRequestSeq: 0,
+  watcherStatus: null as WatcherStatusEvent | null,
+  watcherBanner: null as WatcherBannerNotice | null,
 };
 
 export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
@@ -138,6 +155,91 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       error: null,
     });
   },
+
+  applyWatcherEvent: (event) => {
+    const current = get().workspace;
+    if (!current || current.id !== event.workspaceId) {
+      return;
+    }
+
+    if (event.workspaceMissing) {
+      set({
+        error: {
+          code: "WORKSPACE_NOT_FOUND",
+          message:
+            "The active workspace directory was moved or deleted externally.",
+          recoverable: true,
+          action: "choose_workspace",
+        },
+        watcherBanner: null,
+      });
+      return;
+    }
+
+    if (event.scan) {
+      get().loadScanResult(event.scan);
+    }
+
+    if (event.overflowRescan) {
+      set({
+        watcherBanner: {
+          code: "WATCHER_OVERFLOW",
+          message:
+            "Large burst of external filesystem changes triggered a full workspace rescan.",
+          kind: "warning",
+        },
+      });
+    }
+  },
+
+  setWatcherStatus: (status) => {
+    const current = get().workspace;
+    if (status.workspaceId && current && status.workspaceId !== current.id) {
+      return;
+    }
+
+    const prevBanner = get().watcherBanner;
+    let nextBanner = prevBanner;
+
+    if (status.health === "unavailable") {
+      if (
+        status.code === "WORKSPACE_NOT_FOUND" &&
+        get().error?.code === "WORKSPACE_NOT_FOUND"
+      ) {
+        nextBanner = null;
+      } else {
+        nextBanner = {
+          code: status.code ?? "WATCHER_UNAVAILABLE",
+          message:
+            status.message ??
+            "Live file watcher is unavailable; use Refresh to detect external changes.",
+          kind: "error",
+        };
+      }
+    } else if (status.health === "degraded" && status.code) {
+      nextBanner = {
+        code: status.code,
+        message:
+          status.message ??
+          "Filesystem watcher experienced a transient issue; rescanning.",
+        kind: "warning",
+      };
+    } else if (
+      status.health === "active" &&
+      prevBanner &&
+      (prevBanner.code === "WATCHER_UNAVAILABLE" ||
+        prevBanner.code === "WATCHER_ERROR")
+    ) {
+      nextBanner = null;
+    }
+
+    set({
+      watcherStatus: status,
+      watcherBanner: nextBanner,
+    });
+  },
+
+  dismissWatcherBanner: () => set({ watcherBanner: null }),
 
   clearError: () => set({ error: null }),
 

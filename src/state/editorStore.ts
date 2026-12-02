@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createNote, readNote, writeNote } from "../features/notes/notesClient";
 import type { CreateNoteResult, NoteDocument } from "../features/notes/types";
+import type { WorkspaceChangedEvent } from "../features/watcher/types";
 import type { AppError } from "../features/workspace/types";
 
 export type EditorStatus =
@@ -20,6 +21,7 @@ export interface ConflictState {
   diskRevision?: string;
   diskModifiedAt?: number;
   missingOnDisk: boolean;
+  movedToRelativePath?: string;
   detectedAt: number;
   checking: boolean;
   checkError?: AppError;
@@ -54,6 +56,7 @@ interface EditorStoreState {
   viewMode: EditorViewMode;
   error: AppError | null;
   conflict: ConflictState | null;
+  externalUpdateNotice: string | null;
   loadSeq: number;
   editorDocVersion: number;
   pendingNavigation: PendingNavigation | null;
@@ -85,6 +88,11 @@ interface EditorStoreState {
   clearPendingNavigation: () => void;
   discardAndExecutePending: () => Promise<PendingNavigation | null>;
   saveAndExecutePending: () => Promise<PendingNavigation | null>;
+  applyExternalWorkspaceChanges: (
+    event: WorkspaceChangedEvent,
+  ) => Promise<string | null>;
+  openMovedTarget: () => Promise<string | null>;
+  dismissExternalUpdateNotice: () => void;
   clearError: () => void;
   reset: () => void;
 }
@@ -103,6 +111,7 @@ const INITIAL_EDITOR_STATE = {
   viewMode: "edit" as EditorViewMode,
   error: null as AppError | null,
   conflict: null as ConflictState | null,
+  externalUpdateNotice: null as string | null,
   loadSeq: 0,
   editorDocVersion: 0,
   pendingNavigation: null as PendingNavigation | null,
@@ -126,6 +135,7 @@ function applyLoadedDocument(
     status: "clean" as EditorStatus,
     error: null,
     conflict: null,
+    externalUpdateNotice: null,
     editorDocVersion: prevVersion + 1,
     pendingNavigation: null,
   };
@@ -564,6 +574,216 @@ export const useEditorStore = create<EditorStoreState>((set, get) => ({
     set({ ...INITIAL_EDITOR_STATE, loadSeq: get().loadSeq + 1 });
     return pending;
   },
+
+  applyExternalWorkspaceChanges: async (event) => {
+    const state = get();
+    const { workspaceId, activeRelativePath } = state;
+    if (
+      !workspaceId ||
+      !activeRelativePath ||
+      workspaceId !== event.workspaceId
+    ) {
+      return null;
+    }
+
+    if (event.workspaceMissing) {
+      set({
+        status: "missing",
+        error: {
+          code: "WORKSPACE_NOT_FOUND",
+          message:
+            "Workspace folder disappeared on disk. Unsaved local text is preserved.",
+          path: activeRelativePath,
+          recoverable: true,
+          action: "choose_workspace",
+        },
+        conflict: {
+          missingOnDisk: true,
+          detectedAt: Date.now(),
+          checking: false,
+        },
+      });
+      return null;
+    }
+
+    if (state.status === "saving" || state.status === "loading") {
+      return null;
+    }
+
+    // Check direct note hit OR ancestor folder delete/rename hit.
+    const movedOrDeletedDir = event.changes.find((c) => {
+      if (!c.isDir) {
+        return false;
+      }
+      const matchPath =
+        c.kind === "renamed" ? c.previousRelativePath : c.relativePath;
+      return Boolean(
+        matchPath &&
+        (activeRelativePath === matchPath ||
+          activeRelativePath.startsWith(`${matchPath}/`)),
+      );
+    });
+
+    const directRenameFrom = event.changes.find(
+      (c) =>
+        c.kind === "renamed" && c.previousRelativePath === activeRelativePath,
+    );
+
+    const remappedTarget =
+      directRenameFrom?.relativePath ??
+      (movedOrDeletedDir?.kind === "renamed" &&
+      movedOrDeletedDir.previousRelativePath
+        ? `${movedOrDeletedDir.relativePath}${activeRelativePath.slice(
+            movedOrDeletedDir.previousRelativePath.length,
+          )}`
+        : null);
+
+    if (remappedTarget) {
+      if (!state.hasUnsavedChanges() && state.status !== "conflict") {
+        const ok = await get().forceOpenNote(workspaceId, remappedTarget);
+        if (ok) {
+          set({
+            externalUpdateNotice: `Renamed externally to ${remappedTarget}.`,
+          });
+          return `note:${remappedTarget}`;
+        }
+        return null;
+      }
+      set({
+        status: "missing",
+        error: {
+          code: "PATH_NOT_FOUND",
+          message: `Note was moved externally to ${remappedTarget}. Local unsaved edits are preserved.`,
+          path: activeRelativePath,
+          recoverable: true,
+          action: "resolve_conflict",
+        },
+        conflict: {
+          missingOnDisk: true,
+          movedToRelativePath: remappedTarget,
+          detectedAt: Date.now(),
+          checking: false,
+        },
+      });
+      return null;
+    }
+
+    const directDelete =
+      event.changes.find(
+        (c) => c.kind === "deleted" && c.relativePath === activeRelativePath,
+      ) ??
+      (movedOrDeletedDir?.kind === "deleted" ? movedOrDeletedDir : undefined);
+
+    if (directDelete) {
+      set({
+        status: "missing",
+        error: {
+          code: "PATH_NOT_FOUND",
+          message:
+            "This file was deleted externally on disk. Local text is preserved for recovery.",
+          path: activeRelativePath,
+          recoverable: true,
+          action: "resolve_conflict",
+        },
+        conflict: {
+          missingOnDisk: true,
+          detectedAt: Date.now(),
+          checking: false,
+        },
+      });
+      return null;
+    }
+
+    const shouldInspectDisk =
+      event.overflowRescan ||
+      event.changes.some(
+        (c) =>
+          c.relativePath === activeRelativePath &&
+          (c.kind === "modified" || c.kind === "created"),
+      );
+
+    if (!shouldInspectDisk) {
+      return null;
+    }
+
+    try {
+      const diskDoc = await readNote(workspaceId, activeRelativePath);
+      const latest = get();
+      if (
+        latest.workspaceId !== workspaceId ||
+        latest.activeRelativePath !== activeRelativePath
+      ) {
+        return null;
+      }
+      if (latest.revision === diskDoc.revision) {
+        return null;
+      }
+
+      const dirtyNow =
+        latest.buffer !== latest.savedContent || latest.status === "conflict";
+      if (!dirtyNow) {
+        set((curr) => ({
+          ...applyLoadedDocument(diskDoc, workspaceId, curr.editorDocVersion),
+          externalUpdateNotice: "Reloaded external change from disk.",
+        }));
+        return null;
+      }
+
+      set({
+        status: "conflict",
+        error: {
+          code: "FILE_CONFLICT",
+          message:
+            "The note changed externally on disk while you have unsaved edits.",
+          path: activeRelativePath,
+          recoverable: true,
+          action: "resolve_conflict",
+        },
+        conflict: {
+          diskContent: diskDoc.content,
+          diskRevision: diskDoc.revision,
+          diskModifiedAt: diskDoc.modifiedAt,
+          missingOnDisk: false,
+          detectedAt: Date.now(),
+          checking: false,
+        },
+      });
+      return null;
+    } catch (err) {
+      const latest = get();
+      if (
+        latest.workspaceId !== workspaceId ||
+        latest.activeRelativePath !== activeRelativePath
+      ) {
+        return null;
+      }
+      const appErr = err as AppError;
+      if (appErr.code === "PATH_NOT_FOUND") {
+        set({
+          status: "missing",
+          error: appErr,
+          conflict: {
+            missingOnDisk: true,
+            detectedAt: Date.now(),
+            checking: false,
+          },
+        });
+      }
+      return null;
+    }
+  },
+
+  openMovedTarget: async () => {
+    const state = get();
+    const movedTo = state.conflict?.movedToRelativePath;
+    if (!state.workspaceId || !movedTo) {
+      return null;
+    }
+    const ok = await get().forceOpenNote(state.workspaceId, movedTo);
+    return ok ? `note:${movedTo}` : null;
+  },
+
+  dismissExternalUpdateNotice: () => set({ externalUpdateNotice: null }),
 
   clearError: () => set({ error: null }),
 

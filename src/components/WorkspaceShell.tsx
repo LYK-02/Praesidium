@@ -4,11 +4,17 @@ import {
   fetchShellInfo,
   type ShellConnectionResult,
 } from "../features/workspace/shellClient";
+import type { GraphNode } from "../features/workspace/types";
 import { SidebarTree } from "../features/workspace/SidebarTree";
 import { GraphCanvas } from "../features/graph/GraphCanvas";
 import { CreateNoteModal } from "../features/notes/CreateNoteModal";
 import { NotePanel } from "../features/notes/NotePanel";
 import { UnsavedChangesModal } from "../features/notes/UnsavedChangesModal";
+import {
+  getWatcherStatus,
+  restartWatcher,
+  subscribeToWorkspaceWatcher,
+} from "../features/watcher/watcherClient";
 import { useEditorStore } from "../state/editorStore";
 import { useWorkspaceStore } from "../state/workspaceStore";
 import { useGraphStore } from "../state/graphStore";
@@ -68,8 +74,12 @@ export function WorkspaceShell() {
   const totalFolders = useWorkspaceStore((s) => s.totalFolders);
   const totalNotes = useWorkspaceStore((s) => s.totalNotes);
   const error = useWorkspaceStore((s) => s.error);
+  const watcherStatus = useWorkspaceStore((s) => s.watcherStatus);
+  const watcherBanner = useWorkspaceStore((s) => s.watcherBanner);
   const chooseWorkspace = useWorkspaceStore((s) => s.chooseWorkspace);
   const refresh = useWorkspaceStore((s) => s.refresh);
+  const setWatcherStatus = useWorkspaceStore((s) => s.setWatcherStatus);
+  const dismissWatcherBanner = useWorkspaceStore((s) => s.dismissWatcherBanner);
 
   const selectedNodeId = useGraphStore((s) => s.selectedNodeId);
   const hoveredNodeId = useGraphStore((s) => s.hoveredNodeId);
@@ -144,6 +154,58 @@ export function WorkspaceShell() {
     return () => window.removeEventListener("keydown", onWindowKeyDown);
   }, []);
 
+  useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    let active = true;
+
+    void subscribeToWorkspaceWatcher({
+      onWorkspaceChanged: (event) => {
+        useWorkspaceStore.getState().applyWatcherEvent(event);
+        if (event.scan) {
+          useUiStore.getState().mergeExpandedDefaults(event.scan.nodes);
+        }
+        void useEditorStore
+          .getState()
+          .applyExternalWorkspaceChanges(event)
+          .then((renamedNodeId) => {
+            if (renamedNodeId) {
+              useGraphStore.getState().selectNode(renamedNodeId);
+              useUiStore
+                .getState()
+                .expandAncestors(
+                  renamedNodeId,
+                  useWorkspaceStore.getState().nodes,
+                );
+            }
+          });
+      },
+      onWatcherStatusChanged: (status) => {
+        useWorkspaceStore.getState().setWatcherStatus(status);
+      },
+    }).then((unlisten) => {
+      if (active) {
+        cleanup = unlisten;
+      } else {
+        unlisten();
+      }
+    });
+
+    return () => {
+      active = false;
+      cleanup?.();
+    };
+  }, []);
+
+  const syncWatcherStatus = useCallback(() => {
+    void getWatcherStatus()
+      .then((status) => {
+        if (status) {
+          setWatcherStatus(status);
+        }
+      })
+      .catch(() => null);
+  }, [setWatcherStatus]);
+
   const performChooseWorkspace = useCallback(async () => {
     const res = await chooseWorkspace();
     if (res) {
@@ -151,6 +213,7 @@ export function WorkspaceShell() {
       seedExpandedDefaults(res.nodes);
       selectNode("root");
       resetCamera();
+      syncWatcherStatus();
     }
   }, [
     chooseWorkspace,
@@ -158,6 +221,7 @@ export function WorkspaceShell() {
     seedExpandedDefaults,
     selectNode,
     resetCamera,
+    syncWatcherStatus,
   ]);
 
   const handleChooseWorkspace = async () => {
@@ -171,8 +235,23 @@ export function WorkspaceShell() {
     const res = await refresh();
     if (res) {
       seedExpandedDefaults(res.nodes);
+      syncWatcherStatus();
     }
-  }, [refresh, seedExpandedDefaults]);
+  }, [refresh, seedExpandedDefaults, syncWatcherStatus]);
+
+  const handleRestartWatcher = useCallback(async () => {
+    if (!workspace) {
+      return;
+    }
+    try {
+      const next = await restartWatcher(workspace.id);
+      if (next) {
+        setWatcherStatus(next);
+      }
+    } catch {
+      // Leave current watcher banner actionable for manual Refresh.
+    }
+  }, [workspace, setWatcherStatus]);
 
   const handleSelectNode = (nodeId: string) => {
     const node = nodes.find((n) => n.id === nodeId);
@@ -324,7 +403,40 @@ export function WorkspaceShell() {
     totalFolders === 0;
   const hasGraphData =
     Boolean(workspace) && nodes.length > 0 && !isEmptyWorkspace;
-  const isNoteSelected = selectedNode?.type === "note" && Boolean(workspace);
+
+  const effectiveNoteNode: GraphNode | null = useMemo(() => {
+    if (!workspace) {
+      return null;
+    }
+    if (selectedNode?.type === "note") {
+      return selectedNode;
+    }
+    if (
+      !selectedNode &&
+      activeRelativePath &&
+      selectedNodeId === `note:${activeRelativePath}`
+    ) {
+      return {
+        id: selectedNodeId,
+        relativePath: activeRelativePath,
+        name:
+          activeTitle ??
+          activeRelativePath.split("/").pop()?.replace(/\.md$/i, "") ??
+          "Note",
+        type: "note",
+        duplicateTitle: false,
+      };
+    }
+    return null;
+  }, [
+    workspace,
+    selectedNode,
+    activeRelativePath,
+    selectedNodeId,
+    activeTitle,
+  ]);
+
+  const isNoteSelected = Boolean(effectiveNoteNode);
 
   return (
     <div className="shell-root">
@@ -416,6 +528,39 @@ export function WorkspaceShell() {
         </div>
       )}
 
+      {watcherBanner && (
+        <div
+          className={`banner-bar ${
+            watcherBanner.kind === "error" ? "banner-error" : "banner-warning"
+          }`}
+          role={watcherBanner.kind === "error" ? "alert" : "status"}
+          data-testid="watcher-banner"
+        >
+          <div>
+            <strong className="error-code">{watcherBanner.code}</strong>
+            <span>{watcherBanner.message}</span>
+          </div>
+          <div className="banner-actions">
+            {workspace && watcherBanner.code === "WATCHER_UNAVAILABLE" && (
+              <button
+                type="button"
+                className="shell-button"
+                onClick={() => void handleRestartWatcher()}
+              >
+                Retry watcher
+              </button>
+            )}
+            <button
+              type="button"
+              className="shell-button"
+              onClick={dismissWatcherBanner}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
       {warnings.length > 0 && !warningsDismissed && (
         <div className="banner-bar banner-warning" role="status">
           <div>
@@ -451,6 +596,15 @@ export function WorkspaceShell() {
                 <>
                   <p className="mono path-caption" title={workspace.rootPath}>
                     {workspace.name}
+                  </p>
+                  <p
+                    className="watcher-status-line"
+                    data-testid="watcher-health"
+                  >
+                    Live watch:{" "}
+                    <span className="mono">
+                      {watcherStatus?.health ?? "stopped"}
+                    </span>
                   </p>
                   <button
                     type="button"
@@ -605,15 +759,22 @@ export function WorkspaceShell() {
               isNoteSelected ? "Note editor panel" : "Context inspector"
             }
           >
-            {isNoteSelected && selectedNode ? (
+            {effectiveNoteNode ? (
               <NotePanel
-                selectedNode={selectedNode}
+                selectedNode={effectiveNoteNode}
                 onRefreshWorkspace={handleRefresh}
+                onSelectNodeId={(nextNodeId) => {
+                  selectNode(nextNodeId);
+                  expandAncestors(
+                    nextNodeId,
+                    useWorkspaceStore.getState().nodes,
+                  );
+                }}
                 onOpenSaveAs={(suggestedTitle, currentContent) =>
                   openCreateModal({
                     heading: "Save note as new file",
                     folderRelativePath: parentDirectoryOfNote(
-                      selectedNode.relativePath,
+                      effectiveNoteNode.relativePath,
                     ),
                     initialTitle: suggestedTitle,
                     initialContent: currentContent,
