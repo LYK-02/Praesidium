@@ -9,10 +9,11 @@
 
 ## Suggested Zustand stores
 - `workspaceStore`: workspace descriptor, scan status, warnings.
-- `graphStore`: graph projection, camera, selected node, focus.
+- `graphStore`: graph projection, camera, selected node, cluster focus (`focusedClusterNodeId`).
 - `editorStore`: open note, buffer, dirty/saving/conflict.
 - `brainstormStore`: active subject, cards, dirty/save status.
-- `uiStore`: panels, dialogs, palette, notifications.
+- `searchStore`: sidebar plain-text query, `all`/`titles` scope, derived results, stale notice, request sequence guard.
+- `uiStore`: panels, command palette open state, dialogs, notifications.
 
 Do not duplicate all file content in multiple stores. Use stable IDs and selectors.
 

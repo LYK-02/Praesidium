@@ -19,10 +19,10 @@
 **Why:** turn a mature idea into a durable note. **What:** create Markdown from card. **How:** choose title/destination, collision check (`create_new`), safe create with rollback on failed board write, move card to `Done` and record `promotedNotePath`, stay on board with `Open note` action and silent graph/sidebar refresh. **Acceptance:** no overwrite; retry idempotent (`D-020`).
 
 ## F-07 Search
-**Why:** locate notes quickly. **What:** local search and navigation. **How:** derived index; title/path first, full text only after scope decision. **Acceptance:** result opens correct entity.
+**Why:** locate notes quickly. **What:** local plain-text search and navigation (`D-021`). **How:** derived Rust search (`search_workspace`) with `All` vs `Titles` scope toggle, ranking titles and paths ahead of UTF-8 content snippets, plus `revalidate_search_target` before navigation (`E-24`). **Acceptance:** result opens correct entity; stale hits refresh without opening missing files.
 
 ## F-08 Productivity
-Ctrl+K command palette, Ctrl+N quick capture, focus mode, and subject export. All shortcuts must respect editor input. Export does not modify source files.
+`Ctrl+K` command palette filtering only currently available commands and workspace entities, `Ctrl+N` quick capture defaulting to the active/first subject folder, graph cluster focus mode (`PR-042`), and subject export (`D-022`). Shortcuts respect active text-editing inputs (CodeMirror and form fields) and dialogs restore focus on close. Export merges subject `.md` notes deterministically with optional external `[[wikilink]]` notes and brainstorm summaries, guards existing files (`E-25`), writes atomically (`E-26`), and never modifies source files.
 
 ## Related
 `FEATURE_WHY_WHAT_HOW.md`, `USER_FLOWS.md`, `API_SPECIFICATION.md`, `TESTING_STRATEGY.md`.

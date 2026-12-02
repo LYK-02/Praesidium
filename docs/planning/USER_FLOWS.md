@@ -127,22 +127,19 @@ The drag-and-drop interaction must not be the only way to change a card's column
 3. User enters title/content and selects a destination subject.
 4. App validates the destination and filename.
 5. App creates the Markdown file without overwriting an existing file.
-6. Graph and sidebar refresh.
-7. Newly created note opens or is made easy to locate.
+6. Graph and sidebar refresh and pan smoothly toward the newly created entity.
+7. Newly created note opens automatically in the editor panel (`PR-041`).
 
-This is a follow-up capability, not a prerequisite for the first static-graph milestone.
+`Ctrl+N` is ignored when typing inside form inputs or the CodeMirror editor so normal editing is never interrupted.
 
 ## 10. Flow I: search and navigate
 
-1. User activates search.
-2. User enters a query.
-3. App searches the indexed workspace content or supported metadata according to the search specification.
-4. Results show title, subject/path, and a useful match preview.
-5. User selects a result.
-6. Graph camera and sidebar selection move to that note.
-7. Note opens in the editor.
-
-Search scope—titles only versus full text—must be specified before implementation.
+1. User activates sidebar search or jumps via `Ctrl+K` Command Palette.
+2. User enters a plain-text query and optionally toggles `All` (title, path, and full-text snippets) vs `Titles` (`D-021`).
+3. App searches locally in Rust via `search_workspace`, ranking titles/paths ahead of UTF-8 body snippets.
+4. Results show title, subject/path, match indicator, and bounded plain-text match preview.
+5. User selects a result; app calls `revalidate_search_target` first (`E-24`). If missing on disk, app shows an inline stale notice and refreshes cleanly; if valid, graph camera and sidebar selection move to that entity.
+6. Markdown note opens in the editor.
 
 ## 11. Flow J: filesystem changes while the app is open
 

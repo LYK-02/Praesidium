@@ -19,7 +19,7 @@ Markdown text → parser → target strings → resolver → resolved/unresolved
 `notify` event → debounce/normalise → canonical path check → classify → refresh affected index/model → emit event. On overflow, rescan.
 
 ## Export
-User selects subject and destination → collect eligible notes → deterministic ordering → compose export → write destination → report. Source files remain unchanged. Inclusion of linked notes outside subject is an open decision.
+User opens Subject Export modal, chooses optional inclusions (`includeLinkedNotes`, `includeBrainstorm`), previews deterministic file order (`preview_subject_export`), picks a `.md` file (`pick_export_destination`), and confirms any overwrite (`E-25`) → Rust reads UTF-8 source files into memory → composes merged Markdown → writes atomically via hidden temp file (`export_subject`, `E-26`) → reports result. Source files and malformed `brainstorm.json` remain untouched (`D-022`).
 
 ## State categories
 - Durable workspace: Markdown and brainstorm JSON.

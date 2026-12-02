@@ -23,8 +23,11 @@ There is no HTTP API. "API" means the typed React-to-Rust/Tauri boundary.
 | `save_brainstorm` | workspace ID, subject path, board, expected revision, recreate flag | saved revision or conflict |
 | `recover_brainstorm` | workspace ID, subject path, recovery mode (`backup_and_reset` \| `backup_and_repair_duplicates`) | backup path and recovered board |
 | `promote_brainstorm_card` | workspace ID, `PromoteCardInput` (subject, card ID, destination folder, title, content, expected board revision) | idempotent `PromoteCardResult` (note path, `alreadyPromoted`, updated board) |
-| `search_workspace` | query/options | local results |
-| `export_subject` | subject path, chosen destination | export result |
+| `search_workspace` | workspace ID, `SearchWorkspaceInput` (`query`, `scope`: `all` \| `titles`, optional `limit`) | ranked local `SearchWorkspaceResult` with title/path/content snippets & warnings (`D-021`) |
+| `revalidate_search_target` | workspace ID, `relativePath` | non-destructive `RevalidatePathResult` verifying on-disk containment (`E-24`) |
+| `preview_subject_export` | workspace ID, `SubjectExportPreviewInput` (`subjectRelativePath`, `includeLinkedNotes`, `includeBrainstorm`) | deterministic `SubjectExportPreview` listing eligible `.md` notes, board summary status & warnings (`D-022`) |
+| `pick_export_destination` | workspace ID, `suggestedFileName` | OS save-file picker result (`ExportDestinationSelection` with `alreadyExists`) or `null` on cancel |
+| `export_subject` | workspace ID, `ExportSubjectInput` (`subjectRelativePath`, `destinationPath`, inclusion flags, `allowOverwrite`) | atomic `ExportSubjectResult` (merged `.md` bytes/counts; `FILE_ALREADY_EXISTS` without confirmation, `E-25`, `E-26`) |
 | `refresh_workspace` | workspace ID | refreshed model |
 
 Names and payload shapes must be frozen in shared Rust/TypeScript types before UI integration.
@@ -49,7 +52,7 @@ type AppError = {
 };
 ```
 
-Expected codes include `WORKSPACE_NOT_FOUND`, `WORKSPACE_ACCESS_DENIED`, `PATH_OUTSIDE_WORKSPACE`, `PATH_NOT_FOUND`, `FILE_CONFLICT`, `FILE_ALREADY_EXISTS`, `BRAINSTORM_INVALID_JSON`, `BRAINSTORM_SCHEMA_UNSUPPORTED`, `BRAINSTORM_DUPLICATE_ID`, `BRAINSTORM_CARD_NOT_FOUND`, `DISK_WRITE_FAILED`, `WATCHER_UNAVAILABLE`, and `SCAN_CANCELLED`.
+Expected codes include `WORKSPACE_NOT_FOUND`, `WORKSPACE_ACCESS_DENIED`, `WORKSPACE_SEARCH_FAILED`, `PATH_OUTSIDE_WORKSPACE`, `PATH_NOT_FOUND`, `FILE_CONFLICT`, `FILE_ALREADY_EXISTS`, `BRAINSTORM_INVALID_JSON`, `BRAINSTORM_SCHEMA_UNSUPPORTED`, `BRAINSTORM_DUPLICATE_ID`, `BRAINSTORM_CARD_NOT_FOUND`, `INVALID_EXPORT_SUBJECT`, `INVALID_EXPORT_TARGET`, `EXPORT_UNSAFE_DESTINATION`, `EXPORT_SOURCE_CONFLICT`, `EXPORT_EMPTY_SUBJECT`, `DISK_WRITE_FAILED`, `WATCHER_UNAVAILABLE`, and `SCAN_CANCELLED`.
 
 ## Related
 `SYSTEM_ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `DATA_FLOW.md`, `ERROR_HANDLING.md`, `SECURITY.md`.

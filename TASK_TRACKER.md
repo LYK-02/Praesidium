@@ -46,8 +46,8 @@ Documentation status is complete; implementation status is not implied. Update c
 - [x] Idempotent retry tests.
 
 ## Phase 7 — Productivity
-- [ ] Search, command palette, quick capture.
-- [ ] Subject export and inclusion rules.
+- [x] Search, command palette, quick capture.
+- [x] Subject export and inclusion rules.
 
 ## Phase 8/9 — Quality and release
 - [ ] Performance and accessibility.

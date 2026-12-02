@@ -2,6 +2,17 @@
 
 This file tracks project/documentation changes, not proof of shipped application features.
 
+## Unreleased — Phase 7: Search, command palette, quick capture & subject export
+- **Search & Export inclusion decisions (`D-021`, `D-022`)**:
+  - Resolved `KNOWN_ISSUES.md` #6/#7 and closed the `Subject export inclusion rules` open decision in `docs/project-management/DECISIONS.md`.
+  - Documented plain-text full-text + title/path search scope (`All` / `Titles`) with stale-target revalidation (`E-24`), and deterministic subject Markdown export with optional external `[[wikilink]]` notes and brainstorm summaries plus explicit overwrite confirmation (`E-25`, `E-26`).
+- **Rust search & subject export services**:
+  - Added `src-tauri/src/search/{mod,models,service}.rs` and `src-tauri/src/commands/search.rs` (`search_workspace`, `revalidate_search_target`), plus `src-tauri/src/export/{mod,models,service}.rs` and `src-tauri/src/commands/export.rs` (`preview_subject_export`, `pick_export_destination`, `export_subject`) registered in `src-tauri/src/lib.rs`.
+  - Shared scanner ignore/Markdown helpers cleanly from `src-tauri/src/workspace/scanner.rs`; added integration suites `src-tauri/tests/search_workspace.rs` and `src-tauri/tests/export_subject.rs`.
+- **Frontend productivity surfaces, shortcuts, cluster focus & tests**:
+  - Added `src/features/search/{types,searchClient,SidebarSearch}.*`, `src/features/command-palette/CommandPaletteModal.tsx`, `src/features/export/{types,exportClient,ExportSubjectModal}.*`, `src/features/productivity/shortcuts.ts`, and `src/state/searchStore.ts`.
+  - Extended `graphStore.ts`, `uiStore.ts`, `GraphCanvas.tsx`, `graphLayout.ts`, `CreateNoteModal.tsx`, `WorkspaceShell.tsx`, and `App.css` with `Ctrl+K` Command Palette, `Ctrl+N` Quick Capture (respecting active text inputs/CodeMirror and restoring focus), Graph Cluster Focus mode (`PR-042`), and `Export subject` workflows, plus UI integration tests in `tests/unit/ProductivityPhase7.test.tsx`.
+
 ## Unreleased — Phase 6: Card-to-note promotion, collision safety & idempotent retries
 - **Post-promotion behavior decision (`D-020`)**:
   - Decided and documented post-promotion behavior in `docs/project-management/DECISIONS.md`, `FEATURE_SPECIFICATIONS.md`, `USER_FLOWS.md`, and `TASK_TRACKER.md`: keep the brainstorm card with `promotedNotePath`, move it to `Done`, stay on the Brainstorm board with an `Open note` action, and silently refresh the graph/sidebar.

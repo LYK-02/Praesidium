@@ -7,10 +7,10 @@ This documentation describes intended behaviour. It does not prove that features
 1. Should non-Markdown attachments appear in graph?
 2. Are semester/subject labels inferred by depth or configured?
 3. Do brainstorm cards appear in graph?
-4. What happens to a card after promotion?
+4. What happens to a card after promotion? _(Resolved in `D-020`: card stays in `Done` with `promotedNotePath`, board stays open with `Open note`.)_
 5. Are tags YAML frontmatter, inline, or both?
-6. Is search filename-only or full-text?
-7. Does subject export include linked notes outside subject?
+6. Is search filename-only or full-text? _(Resolved in `D-021`: title/path + UTF-8 full-text snippets with `All` / `Titles` scope toggle.)_
+7. Does subject export include linked notes outside subject? _(Resolved in `D-022`: subject notes by default with optional external resolved `[[wikilink]]` notes and brainstorm summary toggles.)_
 
 ## Technical decisions
 1. Supported Linux distributions/architectures.
