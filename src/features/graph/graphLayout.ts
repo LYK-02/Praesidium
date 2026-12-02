@@ -173,7 +173,12 @@ export function computeStaticGraphLayout(
     .force("center", forceCenter(0, 0))
     .stop();
 
-  const tickCount = Math.min(220, Math.max(80, rawNodes.length * 4));
+  const tickCount =
+    rawNodes.length >= 1000
+      ? 90
+      : rawNodes.length >= 300
+        ? 150
+        : Math.min(220, Math.max(80, rawNodes.length * 4));
   simulation.tick(tickCount);
   simulation.stop();
 

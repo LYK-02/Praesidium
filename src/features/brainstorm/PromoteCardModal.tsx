@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { restoreElementFocus } from "../productivity/shortcuts";
 import type { AppError, GraphNode } from "../workspace/types";
 import {
   buildPromotedNoteContent,
@@ -39,6 +40,14 @@ export function PromoteCardModal({
   const [error, setError] = useState<AppError | null>(null);
 
   const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+  }, []);
 
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
@@ -47,7 +56,9 @@ export function PromoteCardModal({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !submitting) {
         event.preventDefault();
+        const prev = previousFocusRef.current;
         onCancel();
+        restoreElementFocus(prev);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -161,7 +172,11 @@ export function PromoteCardModal({
               type="button"
               className="shell-button"
               disabled={submitting}
-              onClick={onCancel}
+              onClick={() => {
+                const prev = previousFocusRef.current;
+                onCancel();
+                restoreElementFocus(prev);
+              }}
             >
               Cancel
             </button>

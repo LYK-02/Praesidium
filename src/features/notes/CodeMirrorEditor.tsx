@@ -51,7 +51,7 @@ const praesidiumEditorTheme = EditorView.theme(
     },
     ".cm-gutters": {
       backgroundColor: "var(--surface)",
-      color: "var(--muted)",
+      color: "var(--grey)",
       borderRight: "1px solid var(--border)",
       minWidth: "40px",
     },
@@ -60,7 +60,7 @@ const praesidiumEditorTheme = EditorView.theme(
     },
     ".cm-activeLineGutter": {
       backgroundColor: "var(--raised)",
-      color: "var(--grey)",
+      color: "var(--light)",
     },
     ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
       backgroundColor: "rgba(157, 180, 255, 0.2)",

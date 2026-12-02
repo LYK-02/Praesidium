@@ -80,6 +80,26 @@ function computeClusterMembers(
   return members;
 }
 
+const LOD_NOTE_LABEL_NODE_THRESHOLD = 180;
+const LOD_NOTE_LABEL_MIN_ZOOM = 0.85;
+
+function shouldShowNodeLabel(
+  node: GraphNode,
+  nodeCount: number,
+  zoom: number,
+  isSelected: boolean,
+  isHovered: boolean,
+  clusterMembers: Set<string> | null,
+): boolean {
+  if (nodeCount <= LOD_NOTE_LABEL_NODE_THRESHOLD) {
+    return true;
+  }
+  if (zoom >= LOD_NOTE_LABEL_MIN_ZOOM || node.type !== "note") {
+    return true;
+  }
+  return isSelected || isHovered || Boolean(clusterMembers?.has(node.id));
+}
+
 const NODE_COLORS: Record<NodeType, number> = {
   root: 0xececf0,
   semester: 0xc9c9d0,
@@ -404,6 +424,14 @@ export function GraphCanvas({
           alpha: dimmed ? (useClusterFilter ? 0.25 : 0.55) : 1,
         });
 
+      vis.label.visible = shouldShowNodeLabel(
+        node,
+        layout.nodes.length,
+        camera.zoom,
+        isSelected,
+        isHovered,
+        clusterMembers,
+      );
       vis.label.style.fill = isSelected || isHovered ? TEXT_HEX : GREY_HEX;
       vis.label.alpha = dimmed ? (useClusterFilter ? 0.24 : 0.55) : 1;
     }
@@ -602,14 +630,23 @@ export function GraphCanvas({
                         }
                       }}
                     />
-                    <text
-                      y={node.radius + 14}
-                      textAnchor="middle"
-                      fill={isSelected ? "#ececf0" : "#8a8a93"}
-                      fontSize="11"
-                    >
-                      {node.name}
-                    </text>
+                    {shouldShowNodeLabel(
+                      node,
+                      layout.nodes.length,
+                      camera.zoom,
+                      isSelected,
+                      false,
+                      clusterMembers,
+                    ) && (
+                      <text
+                        y={node.radius + 14}
+                        textAnchor="middle"
+                        fill={isSelected ? "#ececf0" : "#8a8a93"}
+                        fontSize="11"
+                      >
+                        {node.name}
+                      </text>
+                    )}
                   </g>
                 );
               })}

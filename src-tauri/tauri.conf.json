@@ -21,12 +21,15 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'"
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     }
   },
   "bundle": {
     "active": true,
     "targets": ["appimage", "deb"],
+    "category": "Education",
+    "shortDescription": "Local-first Linux notes and knowledge-graph workspace",
+    "longDescription": "Praesidium is an offline-first Linux desktop workspace turning local Markdown folders into an explorable knowledge graph alongside integrated editing, wikilinks, brainstorm boards, search, and subject export.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
