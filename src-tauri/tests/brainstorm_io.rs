@@ -5,11 +5,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use notify::event::{CreateKind, DataChange, ModifyKind};
 use notify::{Event, EventKind};
 use praesidium_lib::brainstorm::models::{
-    BrainstormBoard, BrainstormCard, BrainstormColumn, BrainstormRecoveryMode,
+    BrainstormBoard, BrainstormCard, BrainstormColumn, BrainstormRecoveryMode, PromoteCardInput,
     BRAINSTORM_SCHEMA_VERSION,
 };
 use praesidium_lib::brainstorm::service::{
-    load_brainstorm_from_root, recover_brainstorm_in_root, save_brainstorm_in_root,
+    load_brainstorm_from_root, promote_card_in_root, recover_brainstorm_in_root,
+    save_brainstorm_in_root,
 };
 use praesidium_lib::brainstorm::validator::is_valid_rfc3339_timestamp;
 use praesidium_lib::watcher::classifier::{requires_workspace_rescan, DebounceBatcher};
@@ -459,5 +460,255 @@ fn watcher_classifier_tracks_brainstorm_json_without_triggering_graph_rescan() {
     assert!(!changes[0].is_markdown);
     assert!(!requires_workspace_rescan(&changes, overflow));
 
+    let _ = fs::remove_dir_all(raw_root);
+}
+
+#[test]
+fn promote_card_creates_note_moves_card_to_done_and_is_idempotent_on_retry() {
+    let raw_root = make_temp_workspace("promote-idempotent");
+    let root = validate_workspace_root(&raw_root).expect("valid root");
+
+    let saved = save_brainstorm_in_root(
+        &root,
+        "Semester-1/Cpp",
+        BrainstormBoard {
+            schema_version: 1,
+            cards: vec![sample_card(
+                "c-prom-1",
+                "RAII manages resources deterministically",
+                BrainstormColumn::Decided,
+                0.0,
+            )],
+        },
+        None,
+        false,
+    )
+    .expect("seed board");
+
+    let note_body = "# RAII Ownership\n\nRAII manages resources deterministically\n";
+    let first = promote_card_in_root(
+        &root,
+        PromoteCardInput {
+            subject_relative_path: "Semester-1/Cpp".to_string(),
+            card_id: "c-prom-1".to_string(),
+            destination_folder_relative_path: "Semester-1/Cpp".to_string(),
+            title: "RAII Ownership".to_string(),
+            content: note_body.to_string(),
+            expected_board_revision: Some(saved.revision.clone()),
+        },
+    )
+    .expect("promote card");
+
+    assert!(!first.already_promoted);
+    assert_eq!(first.note_relative_path, "Semester-1/Cpp/RAII Ownership.md");
+    assert_eq!(first.note_node_id, "note:Semester-1/Cpp/RAII Ownership.md");
+    assert!(first.created_note.is_some());
+    assert_eq!(
+        fs::read_to_string(root.join(&first.note_relative_path)).expect("read promoted note"),
+        note_body
+    );
+
+    let card = &first.document.board.cards[0];
+    assert_eq!(card.column, BrainstormColumn::Done);
+    assert_eq!(
+        card.promoted_note_path.as_deref(),
+        Some("Semester-1/Cpp/RAII Ownership.md")
+    );
+
+    // Retry 1: exact same pre-promotion revision (simulating dropped IPC response) must not duplicate or fail.
+    let retry_stale_rev = promote_card_in_root(
+        &root,
+        PromoteCardInput {
+            subject_relative_path: "Semester-1/Cpp".to_string(),
+            card_id: "c-prom-1".to_string(),
+            destination_folder_relative_path: "Semester-1/Cpp".to_string(),
+            title: "RAII Ownership".to_string(),
+            content: note_body.to_string(),
+            expected_board_revision: Some(saved.revision),
+        },
+    )
+    .expect("idempotent retry with original revision succeeds");
+    assert!(retry_stale_rev.already_promoted);
+    assert!(retry_stale_rev.created_note.is_none());
+    assert_eq!(
+        retry_stale_rev.note_relative_path,
+        "Semester-1/Cpp/RAII Ownership.md"
+    );
+
+    // Retry 2: updated revision even with a different title still resolves idempotently to existing note.
+    let retry_new_title = promote_card_in_root(
+        &root,
+        PromoteCardInput {
+            subject_relative_path: "Semester-1/Cpp".to_string(),
+            card_id: "c-prom-1".to_string(),
+            destination_folder_relative_path: "Semester-1/Cpp".to_string(),
+            title: "Different Title".to_string(),
+            content: note_body.to_string(),
+            expected_board_revision: first.document.revision.clone(),
+        },
+    )
+    .expect("retry on already-promoted card stays idempotent");
+    assert!(retry_new_title.already_promoted);
+    assert_eq!(
+        retry_new_title.note_relative_path,
+        "Semester-1/Cpp/RAII Ownership.md"
+    );
+    assert!(!root.join("Semester-1/Cpp/Different Title.md").exists());
+
+    let _ = fs::remove_dir_all(raw_root);
+}
+
+#[test]
+fn promote_card_never_overwrites_existing_notes_and_guards_conflicts() {
+    let raw_root = make_temp_workspace("promote-collision");
+    fs::create_dir_all(raw_root.join("Semester-1/Math")).expect("create second subject");
+    let root = validate_workspace_root(&raw_root).expect("valid root");
+
+    let existing_note = root.join("Semester-1/Cpp/Pointers.md");
+    fs::write(&existing_note, "# Original Pointers\nDo not overwrite.\n").expect("seed existing");
+
+    let saved = save_brainstorm_in_root(
+        &root,
+        "Semester-1/Cpp",
+        BrainstormBoard {
+            schema_version: 1,
+            cards: vec![sample_card(
+                "c-col-1",
+                "Smart pointer semantics",
+                BrainstormColumn::Exploring,
+                0.0,
+            )],
+        },
+        None,
+        false,
+    )
+    .expect("seed board");
+
+    // Collision (`E-19`): must fail with FILE_ALREADY_EXISTS and leave original note & card untouched.
+    let collision_err = promote_card_in_root(
+        &root,
+        PromoteCardInput {
+            subject_relative_path: "Semester-1/Cpp".to_string(),
+            card_id: "c-col-1".to_string(),
+            destination_folder_relative_path: "Semester-1/Cpp".to_string(),
+            title: "Pointers".to_string(),
+            content: "# Pointers\nReplacement\n".to_string(),
+            expected_board_revision: Some(saved.revision.clone()),
+        },
+    )
+    .expect_err("must reject overwriting existing note");
+    assert_eq!(collision_err.code, "FILE_ALREADY_EXISTS");
+    assert_eq!(
+        fs::read_to_string(&existing_note).expect("read untouched"),
+        "# Original Pointers\nDo not overwrite.\n"
+    );
+
+    let reloaded_after_collision =
+        load_brainstorm_from_root(&root, "Semester-1/Cpp").expect("reload board");
+    assert_eq!(
+        reloaded_after_collision.board.cards[0].column,
+        BrainstormColumn::Exploring
+    );
+    assert_eq!(
+        reloaded_after_collision.board.cards[0].promoted_note_path,
+        None
+    );
+
+    // Stale board revision must reject BEFORE creating a stray `.md` note.
+    let stale_err = promote_card_in_root(
+        &root,
+        PromoteCardInput {
+            subject_relative_path: "Semester-1/Cpp".to_string(),
+            card_id: "c-col-1".to_string(),
+            destination_folder_relative_path: "Semester-1/Math".to_string(),
+            title: "Should Not Exist".to_string(),
+            content: "# Should Not Exist\n".to_string(),
+            expected_board_revision: Some("sha256:stale".to_string()),
+        },
+    )
+    .expect_err("stale revision must fail before creating note");
+    assert_eq!(stale_err.code, "FILE_CONFLICT");
+    assert!(!root.join("Semester-1/Math/Should Not Exist.md").exists());
+
+    // Choosing a non-colliding title succeeds cleanly.
+    let promoted = promote_card_in_root(
+        &root,
+        PromoteCardInput {
+            subject_relative_path: "Semester-1/Cpp".to_string(),
+            card_id: "c-col-1".to_string(),
+            destination_folder_relative_path: "Semester-1/Math".to_string(),
+            title: "Smart Pointer Semantics".to_string(),
+            content: "# Smart Pointer Semantics\n\nSmart pointer semantics\n".to_string(),
+            expected_board_revision: Some(saved.revision),
+        },
+    )
+    .expect("promote with unique title succeeds");
+    assert_eq!(
+        promoted.note_relative_path,
+        "Semester-1/Math/Smart Pointer Semantics.md"
+    );
+    assert_eq!(
+        promoted.document.board.cards[0].column,
+        BrainstormColumn::Done
+    );
+    assert!(root
+        .join("Semester-1/Math/Smart Pointer Semantics.md")
+        .exists());
+
+    let _ = fs::remove_dir_all(raw_root);
+}
+
+#[cfg(unix)]
+#[test]
+fn promote_card_rejects_readonly_board_without_leaving_orphan_note() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let raw_root = make_temp_workspace("promote-readonly");
+    fs::create_dir_all(raw_root.join("Semester-1/Math")).expect("create writable dest");
+    let root = validate_workspace_root(&raw_root).expect("valid root");
+
+    let saved = save_brainstorm_in_root(
+        &root,
+        "Semester-1/Cpp",
+        BrainstormBoard {
+            schema_version: 1,
+            cards: vec![sample_card(
+                "c-ro-1",
+                "Cannot promote onto readonly board",
+                BrainstormColumn::Raw,
+                0.0,
+            )],
+        },
+        None,
+        false,
+    )
+    .expect("seed board");
+
+    let board_path = root.join("Semester-1/Cpp/brainstorm.json");
+    let mut perms = fs::metadata(&board_path).expect("meta").permissions();
+    perms.set_mode(0o444);
+    fs::set_permissions(&board_path, perms).expect("set readonly");
+
+    let err = promote_card_in_root(
+        &root,
+        PromoteCardInput {
+            subject_relative_path: "Semester-1/Cpp".to_string(),
+            card_id: "c-ro-1".to_string(),
+            destination_folder_relative_path: "Semester-1/Math".to_string(),
+            title: "Orphan Check".to_string(),
+            content: "# Orphan Check\n".to_string(),
+            expected_board_revision: Some(saved.revision),
+        },
+    )
+    .expect_err("readonly board must fail cleanly");
+    assert_eq!(err.code, "WORKSPACE_ACCESS_DENIED");
+    assert!(
+        !root.join("Semester-1/Math/Orphan Check.md").exists(),
+        "must not leave orphan .md when brainstorm.json cannot be updated"
+    );
+
+    let mut restore = fs::metadata(&board_path).expect("meta").permissions();
+    restore.set_mode(0o644);
+    fs::set_permissions(&board_path, restore).expect("restore writable");
     let _ = fs::remove_dir_all(raw_root);
 }

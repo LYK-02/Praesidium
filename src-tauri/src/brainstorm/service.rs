@@ -5,14 +5,17 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::brainstorm::models::{
-    BrainstormBoard, BrainstormDocument, BrainstormRecoveryMode, RecoverBrainstormResult,
-    SaveBrainstormResult, BRAINSTORM_FILE_NAME, MAX_BRAINSTORM_BYTES,
+    BrainstormBoard, BrainstormColumn, BrainstormDocument, BrainstormRecoveryMode,
+    PromoteCardInput, PromoteCardResult, RecoverBrainstormResult, SaveBrainstormResult,
+    BRAINSTORM_FILE_NAME, MAX_BRAINSTORM_BYTES,
 };
 use crate::brainstorm::validator::{
-    normalize_board_for_save, parse_and_validate_brainstorm_bytes, repair_duplicate_card_ids,
+    is_valid_rfc3339_timestamp, normalize_board_for_save, parse_and_validate_brainstorm_bytes,
+    repair_duplicate_card_ids,
 };
 use crate::error::AppError;
 use crate::notes::fingerprint::revision_for_bytes;
+use crate::notes::service::create_note_in_root;
 use crate::workspace::models::system_time_millis;
 use crate::workspace::path_safety::{
     relative_posix_path, resolve_contained_path, validate_workspace_root,
@@ -584,6 +587,199 @@ pub fn recover_brainstorm_in_root(
             board: replacement_board,
             revision: Some(revision),
             modified_at,
+        },
+    })
+}
+
+fn now_utc_rfc3339() -> String {
+    let total_secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let days = (total_secs / 86_400) as i64;
+    let day_secs = total_secs % 86_400;
+    let hour = day_secs / 3_600;
+    let minute = (day_secs % 3_600) / 60;
+    let second = day_secs % 60;
+
+    // Howard Hinnant civil-from-days algorithm in pure Rust (zero external time crate).
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if month <= 2 { y + 1 } else { y };
+
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
+/// Promote a brainstorm card into a collision-safe Markdown note, move the card to `Done`,
+/// and record `promotedNotePath` idempotently (`F-06`, `D-020`, `E-19`, `E-20`).
+pub fn promote_card_in_root(
+    canonical_root: &Path,
+    input: PromoteCardInput,
+) -> Result<PromoteCardResult, AppError> {
+    let verified_root = validate_workspace_root(canonical_root)?;
+    let paths = resolve_subject_board_paths(&verified_root, &input.subject_relative_path)?;
+
+    if paths.subject_readonly {
+        return Err(AppError::new(
+            "WORKSPACE_ACCESS_DENIED",
+            "Subject folder is read-only; cannot update brainstorm.json during promotion.",
+            Some(paths.board_rel),
+            true,
+            Some("retry"),
+        ));
+    }
+
+    let board_doc = load_brainstorm_from_root(&verified_root, &input.subject_relative_path)?;
+
+    if board_doc.exists_on_disk {
+        let board_meta = fs::symlink_metadata(&paths.board_abs)
+            .map_err(|err| map_write_io_error(&err, &paths.board_rel))?;
+        if board_meta.permissions().readonly() {
+            return Err(AppError::new(
+                "WORKSPACE_ACCESS_DENIED",
+                "brainstorm.json is read-only; cannot record card promotion.",
+                Some(paths.board_rel),
+                true,
+                Some("retry"),
+            ));
+        }
+    }
+
+    let card_index = board_doc
+        .board
+        .cards
+        .iter()
+        .position(|c| c.id == input.card_id)
+        .ok_or_else(|| {
+            AppError::new(
+                "BRAINSTORM_CARD_NOT_FOUND",
+                format!(
+                    "Brainstorm card `{}` no longer exists on this board.",
+                    input.card_id
+                ),
+                Some(paths.board_rel.clone()),
+                true,
+                Some("reload"),
+            )
+        })?;
+
+    // Idempotent retry check: if `promotedNotePath` is already recorded and that note exists on disk,
+    // return cleanly without creating a duplicate note (`E-20`, `PR-036`).
+    if let Some(existing_rel) = board_doc.board.cards[card_index].promoted_note_path.clone() {
+        let existing_abs = resolve_contained_path(&verified_root, &existing_rel)?;
+        match fs::symlink_metadata(&existing_abs) {
+            Ok(meta) if !meta.file_type().is_symlink() && meta.is_file() => {
+                return Ok(PromoteCardResult {
+                    already_promoted: true,
+                    note_node_id: format!("note:{existing_rel}"),
+                    note_relative_path: existing_rel,
+                    created_note: None,
+                    document: board_doc,
+                });
+            }
+            Ok(_) => {
+                return Err(AppError::new(
+                    "PATH_OUTSIDE_WORKSPACE",
+                    "Recorded promoted note path is not a regular contained Markdown file.",
+                    Some(existing_rel),
+                    false,
+                    None,
+                ));
+            }
+            Err(err) if err.kind() == ErrorKind::NotFound => {
+                // Previously promoted note was removed externally; fall through to revision check
+                // and collision-safe re-promotion to the user-specified title/folder.
+            }
+            Err(err) => {
+                return Err(AppError::new(
+                    "WORKSPACE_ACCESS_DENIED",
+                    format!("Unable to verify previously promoted note: {err}"),
+                    Some(existing_rel),
+                    true,
+                    Some("retry"),
+                ));
+            }
+        }
+    }
+
+    // Verify expected board revision before touching disk so stale concurrent board edits fail cleanly.
+    if input.expected_board_revision.as_deref() != board_doc.revision.as_deref() {
+        return Err(AppError::new(
+            "FILE_CONFLICT",
+            "brainstorm.json changed externally on disk. Reload the board before promoting.",
+            Some(paths.board_rel),
+            true,
+            Some("resolve_conflict"),
+        ));
+    }
+
+    // Create the Markdown note collision-safely (`FILE_ALREADY_EXISTS` if destination exists, `E-19`).
+    let created = create_note_in_root(
+        &verified_root,
+        &input.destination_folder_relative_path,
+        &input.title,
+        &input.content,
+    )?;
+
+    let mut next_board = board_doc.board.clone();
+    let max_done_order = next_board
+        .cards
+        .iter()
+        .filter(|c| c.column == BrainstormColumn::Done && c.id != input.card_id)
+        .map(|c| c.order)
+        .fold(-1.0_f64, f64::max);
+
+    let now_ts = now_utc_rfc3339();
+    let valid_ts = if is_valid_rfc3339_timestamp(&now_ts) {
+        now_ts
+    } else {
+        "1970-01-01T00:00:00Z".to_string()
+    };
+
+    if let Some(card) = next_board.cards.get_mut(card_index) {
+        if card.column != BrainstormColumn::Done {
+            card.column = BrainstormColumn::Done;
+            card.order = max_done_order + 1.0;
+        }
+        card.promoted_note_path = Some(created.document.relative_path.clone());
+        card.updated_at = valid_ts;
+    }
+
+    let save_res = match save_brainstorm_in_root(
+        &verified_root,
+        &input.subject_relative_path,
+        next_board,
+        board_doc.revision.as_deref(),
+        false,
+    ) {
+        Ok(res) => res,
+        Err(err) => {
+            // Roll back the brand-new note we exclusively created so partial failures never leave orphan files.
+            let created_abs = verified_root.join(&created.document.relative_path);
+            let _ = fs::remove_file(created_abs);
+            return Err(err);
+        }
+    };
+
+    Ok(PromoteCardResult {
+        already_promoted: false,
+        note_relative_path: created.document.relative_path.clone(),
+        note_node_id: created.node_id.clone(),
+        created_note: Some(created),
+        document: BrainstormDocument {
+            subject_relative_path: save_res.subject_relative_path,
+            board_relative_path: save_res.board_relative_path,
+            exists_on_disk: true,
+            board: save_res.board,
+            revision: Some(save_res.revision),
+            modified_at: save_res.modified_at,
         },
     })
 }

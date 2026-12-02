@@ -1,11 +1,12 @@
 use tauri::State;
 
 use crate::brainstorm::models::{
-    BrainstormBoard, BrainstormDocument, BrainstormRecoveryMode, RecoverBrainstormResult,
-    SaveBrainstormResult,
+    BrainstormBoard, BrainstormDocument, BrainstormRecoveryMode, PromoteCardInput,
+    PromoteCardResult, RecoverBrainstormResult, SaveBrainstormResult,
 };
 use crate::brainstorm::service::{
-    load_brainstorm_from_root, recover_brainstorm_in_root, save_brainstorm_in_root,
+    load_brainstorm_from_root, promote_card_in_root, recover_brainstorm_in_root,
+    save_brainstorm_in_root,
 };
 use crate::error::AppError;
 use crate::workspace::models::WorkspaceState;
@@ -94,4 +95,27 @@ pub async fn recover_brainstorm(
             Some("retry"),
         )
     })?
+}
+
+/// Promote a brainstorm card into a collision-safe Markdown note and record its provenance idempotently.
+#[tauri::command]
+pub async fn promote_brainstorm_card(
+    workspace_id: String,
+    input: PromoteCardInput,
+    state: State<'_, WorkspaceState>,
+) -> Result<PromoteCardResult, AppError> {
+    let active_ws = state.get_active(&workspace_id)?;
+    let root = active_ws.canonical_root;
+
+    tauri::async_runtime::spawn_blocking(move || promote_card_in_root(&root, input))
+        .await
+        .map_err(|err| {
+            AppError::new(
+                "DISK_WRITE_FAILED",
+                format!("Brainstorm promotion worker failed unexpectedly: {err}"),
+                None,
+                true,
+                Some("retry"),
+            )
+        })?
 }

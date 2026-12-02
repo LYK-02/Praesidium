@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize, Serializer};
 
+use crate::notes::models::CreateNoteResult;
+
 /// Current canonical schema version for per-subject `brainstorm.json` files.
 pub const BRAINSTORM_SCHEMA_VERSION: u32 = 1;
 
@@ -132,5 +134,29 @@ pub enum BrainstormRecoveryMode {
 #[serde(rename_all = "camelCase")]
 pub struct RecoverBrainstormResult {
     pub backup_relative_path: String,
+    pub document: BrainstormDocument,
+}
+
+/// Request payload for promoting a brainstorm card into a durable Markdown note (`F-06`).
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PromoteCardInput {
+    pub subject_relative_path: String,
+    pub card_id: String,
+    pub destination_folder_relative_path: String,
+    pub title: String,
+    pub content: String,
+    pub expected_board_revision: Option<String>,
+}
+
+/// Idempotent promotion outcome returning note link details and updated board state.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PromoteCardResult {
+    pub already_promoted: bool,
+    pub note_relative_path: String,
+    pub note_node_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_note: Option<CreateNoteResult>,
     pub document: BrainstormDocument,
 }
