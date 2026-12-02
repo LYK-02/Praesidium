@@ -231,6 +231,13 @@ describe("Phase 1 Workspace Graph", () => {
       expect(screen.getByText("Study-Notes · 2 notes")).toBeInTheDocument();
     });
 
+    // Graph toolbar displays tabular zoom percentage and updates cleanly.
+    expect(screen.getByLabelText("Zoom level")).toHaveTextContent("100%");
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(screen.getByLabelText("Zoom level")).not.toHaveTextContent("100%");
+    fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+    expect(screen.getByLabelText("Zoom level")).toHaveTextContent("100%");
+
     // Partial scan warning banner appears non-blockingly.
     expect(screen.getByText(/Partial scan notice \(1\):/i)).toBeInTheDocument();
     expect(screen.getByText("SYMLINK_SKIPPED")).toBeInTheDocument();

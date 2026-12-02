@@ -26,6 +26,125 @@ export function BastionMark({ size = 20, className, style }: IconProps) {
   );
 }
 
+/** Outlined geometric Bastion wordmark (`assets/brand/lockups/praesidium-wordmark-dark.svg`). */
+export function BastionWordmark({ className, style }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 701 144"
+      className={className}
+      style={style}
+      role="img"
+      aria-label="Praesidium"
+    >
+      <g fill="currentColor">
+        <path d="M24 24 H54 A28 28 0 0 1 54 80 H40 V120 H24 Z M40 38 V66 H54 A14 14 0 0 0 54 38 Z" />
+        <path d="M96 24 H126 A27 27 0 0 1 130 77 L154.83 120 H137.25 L113 78 H112 V120 H96 Z M112 38 V64 H126 A13 13 0 0 0 126 38 Z" />
+        <path d="M188.55 24 H204.55 L230.27 120 H213.27 L207.38 98 H185.72 L179.83 120 H162.83 Z M185.56 84 H207.54 L196.55 43 Z" />
+        <path d="M245.27 24 H295.27 V38 H261.27 V65 H289.27 V79 H261.27 V106 H295.27 V120 H245.27 Z" />
+        <path d="M362.27 44 C360.27 29 350.27 22 338.27 22 C323.27 22 313.27 33 313.27 47 C313.27 61 321.27 68 335.27 74 C346.27 79 350.27 83 350.27 93 C350.27 103 345.27 107 337.27 107 C329.27 107 325.27 102 324.27 95 H310.27 C311.27 112 321.27 122 337.27 122 C354.27 122 364.27 110 364.27 93 C364.27 78 355.27 70 342.27 64 C332.27 60 328.27 56 328.27 47 C328.27 39 332.27 35 338.27 35 C344.27 35 347.27 39 348.27 46 L362.27 44 Z" />
+        <path d="M380.27 24 H396.27 V120 H380.27 Z" />
+        <path d="M412.27 24 H428.27 A48 48 0 0 1 428.27 120 H412.27 Z M428.27 38 V106 H428.27 A34 34 0 0 0 428.27 38 Z" />
+        <path d="M492.27 24 H508.27 V120 H492.27 Z" />
+        <path d="M524.27 24 H540.27 V92 A14 14 0 0 0 568.27 92 V24 H584.27 V92 A30 30 0 0 1 524.27 92 Z" />
+        <path d="M600.27 24 H618.27 L637.56 96 H638.98 L658.27 24 H676.27 V120 H661.27 V62 L645.73 120 H630.81 L615.27 62 V120 H600.27 Z" />
+      </g>
+    </svg>
+  );
+}
+
+/** Architectural 16x16 UI control glyphs matching Praesidium's line weight (`strokeWidth: 1.5`). */
+export function ChevronRightIcon({ size = 12, className, style }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width={size}
+      height={size}
+      className={className}
+      style={style}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+    >
+      <path d="M6 3.5 L10.5 8 L6 12.5" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 14, className, style }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width={size}
+      height={size}
+      className={className}
+      style={style}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+      aria-hidden="true"
+    >
+      <path d="M8 3 V13 M3 8 H13" />
+    </svg>
+  );
+}
+
+export function MinusIcon({ size = 14, className, style }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width={size}
+      height={size}
+      className={className}
+      style={style}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+      aria-hidden="true"
+    >
+      <path d="M3 8 H13" />
+    </svg>
+  );
+}
+
+export function ArrowDirectionIcon({
+  direction,
+  size = 12,
+  className,
+  style,
+}: IconProps & { direction: "left" | "up" | "down" | "right" }) {
+  const rotation =
+    direction === "right"
+      ? 0
+      : direction === "down"
+        ? 90
+        : direction === "left"
+          ? 180
+          : -90;
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width={size}
+      height={size}
+      className={className}
+      style={{ ...style, transform: `rotate(${rotation}deg)` }}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+    >
+      <path d="M3 8 H12.5 M9 4.5 L12.5 8 L9 11.5" />
+    </svg>
+  );
+}
+
 /** Calm 96x96 architectural empty-workspace emblem (`assets/brand/elements/empty-workspace.svg`). */
 export function EmptyWorkspaceEmblem({ size = 80 }: IconProps) {
   return (

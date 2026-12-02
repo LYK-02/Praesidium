@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BastionMark, EmptyWorkspaceEmblem } from "./BrandMark";
+import {
+  BastionMark,
+  BastionWordmark,
+  EmptyWorkspaceEmblem,
+} from "./BrandMark";
 import {
   CommandPaletteModal,
   type PaletteCommand,
@@ -933,8 +937,10 @@ export function WorkspaceShell() {
       <header className="shell-header">
         <div className="shell-brand">
           <BastionMark size={18} />
-          <span className="shell-wordmark">PRAESIDIUM</span>
-          <span className="shell-status-pill" role="status">
+          <span className="shell-wordmark">
+            <BastionWordmark className="shell-wordmark-svg" />
+          </span>
+          <span className="shell-workspace-meta" role="status">
             {scanStatus === "scanning"
               ? "Scanning…"
               : workspace
@@ -1103,7 +1109,11 @@ export function WorkspaceShell() {
                     className="watcher-status-line"
                     data-testid="watcher-health"
                   >
-                    Live watch:{" "}
+                    <span
+                      className={`live-watch-dot is-${watcherStatus?.health ?? "stopped"}`}
+                      aria-hidden="true"
+                    />
+                    <span>Live watch: </span>
                     <span className="mono">
                       {watcherStatus?.health ?? "stopped"}
                     </span>
@@ -1120,8 +1130,8 @@ export function WorkspaceShell() {
               ) : (
                 <>
                   <p className="muted-copy">
-                    Select a root notes folder to build the tree and knowledge
-                    graph.
+                    Select a root notes folder to build the workspace tree and
+                    graph
                   </p>
                   <button
                     type="button"
@@ -1148,7 +1158,12 @@ export function WorkspaceShell() {
 
             {nodes.length > 0 && (
               <section className="panel-section panel-tree">
-                <h2 className="section-heading">Hierarchy</h2>
+                <div className="row-between">
+                  <h2 className="section-heading">Hierarchy</h2>
+                  <span className="search-summary mono">
+                    {totalNotes} {totalNotes === 1 ? "note" : "notes"}
+                  </span>
+                </div>
                 <SidebarTree
                   nodes={nodes}
                   selectedNodeId={selectedNodeId}
@@ -1159,7 +1174,7 @@ export function WorkspaceShell() {
               </section>
             )}
 
-            <section className="panel-section">
+            <section className="panel-section panel-shortcuts-footer">
               <h2 className="section-heading">Shortcuts</h2>
               <ul className="shortcut-list">
                 {SHORTCUTS.map((item) => (
@@ -1179,8 +1194,8 @@ export function WorkspaceShell() {
               <EmptyWorkspaceEmblem size={88} />
               <h1 className="welcome-title">Praesidium</h1>
               <p className="welcome-copy">
-                A local-first Linux workspace turning folders, Markdown notes,
-                and wikilinks into a calm knowledge graph.
+                Local-first Markdown notes, brainstorm boards, and wikilinks
+                mapped into one knowledge graph
               </p>
               <div className="welcome-actions">
                 <button
@@ -1201,8 +1216,7 @@ export function WorkspaceShell() {
             <div className="welcome-card" role="status">
               <h1 className="welcome-title">Scanning workspace…</h1>
               <p className="welcome-copy">
-                Reading folders and Markdown files safely without modifying
-                disk.
+                Reading folders and Markdown files safely from disk
               </p>
             </div>
           )}

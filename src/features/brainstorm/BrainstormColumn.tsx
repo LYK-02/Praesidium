@@ -10,6 +10,7 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { PlusIcon } from "../../components/BrandMark";
 import {
   BRAINSTORM_COLUMN_LABELS,
   MAX_BRAINSTORM_CARDS,
@@ -169,7 +170,8 @@ export function BrainstormColumnPane({
           aria-label={`Add idea in ${label}`}
           onClick={() => onOpenComposer(column)}
         >
-          + Add
+          <PlusIcon size={12} />
+          <span>Add</span>
         </button>
       </header>
 
@@ -186,7 +188,7 @@ export function BrainstormColumnPane({
               className="field-textarea"
               rows={3}
               maxLength={MAX_CARD_TEXT_CHARS}
-              placeholder="Write a rough idea…"
+              placeholder="Write a rough idea"
               aria-label={`New idea in ${label}`}
               value={text}
               disabled={disabled}

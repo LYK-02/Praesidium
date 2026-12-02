@@ -106,7 +106,7 @@ export function MarkdownPreview({
         data-testid="markdown-preview"
       >
         <p className="muted-copy">
-          Empty note — switch to Edit to begin writing.
+          Empty note — switch to Edit to begin writing
         </p>
       </div>
     );

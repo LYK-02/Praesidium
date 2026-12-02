@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { ArrowDirectionIcon } from "../../components/BrandMark";
 import {
   BRAINSTORM_COLUMNS,
   BRAINSTORM_COLUMN_LABELS,
@@ -362,7 +363,7 @@ export function BrainstormCardItem({
                   title="Move to previous column"
                   onClick={() => void onMoveStep(card.id, "left")}
                 >
-                  ←
+                  <ArrowDirectionIcon direction="left" size={12} />
                 </button>
                 <button
                   type="button"
@@ -372,7 +373,7 @@ export function BrainstormCardItem({
                   title="Move earlier in column"
                   onClick={() => void onMoveStep(card.id, "up")}
                 >
-                  ↑
+                  <ArrowDirectionIcon direction="up" size={12} />
                 </button>
                 <button
                   type="button"
@@ -382,7 +383,7 @@ export function BrainstormCardItem({
                   title="Move later in column"
                   onClick={() => void onMoveStep(card.id, "down")}
                 >
-                  ↓
+                  <ArrowDirectionIcon direction="down" size={12} />
                 </button>
                 <button
                   type="button"
@@ -392,7 +393,7 @@ export function BrainstormCardItem({
                   title="Move to next column"
                   onClick={() => void onMoveStep(card.id, "right")}
                 >
-                  →
+                  <ArrowDirectionIcon direction="right" size={12} />
                 </button>
               </div>
             </div>

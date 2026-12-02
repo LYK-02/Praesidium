@@ -99,7 +99,7 @@ export function PromoteCardModal({
         </h2>
         <p className="muted-copy">
           Creates a new `.md` file without overwriting existing notes, moves
-          this card to Done, and links it back to the note.
+          this card to Done, and links back
         </p>
         <form className="modal-form" onSubmit={(e) => void handleSubmit(e)}>
           <label className="field-label">

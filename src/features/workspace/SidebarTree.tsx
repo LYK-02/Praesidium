@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  ChevronRightIcon,
   NodeNoteIcon,
   NodeRootIcon,
   NodeSemesterIcon,
@@ -67,7 +68,7 @@ export function SidebarTree({
       <li key={node.id} className="tree-branch" role="none">
         <div
           className={`tree-row${isSelected ? " is-selected" : ""}`}
-          style={{ paddingLeft: `${8 + depth * 14}px` }}
+          style={{ paddingLeft: `${8 + depth * 12}px` }}
         >
           {hasChildren ? (
             <button
@@ -77,7 +78,10 @@ export function SidebarTree({
               aria-expanded={isExpanded}
               onClick={() => onToggleExpand(node.id)}
             >
-              {isExpanded ? "▾" : "▸"}
+              <ChevronRightIcon
+                size={12}
+                className={`tree-disclosure-chevron${isExpanded ? " is-expanded" : ""}`}
+              />
             </button>
           ) : (
             <span className="tree-disclosure-spacer" aria-hidden="true" />

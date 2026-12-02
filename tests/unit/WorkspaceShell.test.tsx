@@ -38,6 +38,8 @@ describe("WorkspaceShell", () => {
     expect(
       screen.getByRole("heading", { name: "Praesidium" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Praesidium" })).toBeInTheDocument();
+    expect(screen.queryByText("PRAESIDIUM")).not.toBeInTheDocument();
     expect(
       screen.getByRole("complementary", { name: "Workspace sidebar" }),
     ).toBeInTheDocument();

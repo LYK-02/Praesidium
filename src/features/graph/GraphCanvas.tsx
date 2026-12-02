@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Application, Container, Graphics, Text, TextStyle } from "pixi.js";
+import { MinusIcon, PlusIcon } from "../../components/BrandMark";
 import type { GraphCamera } from "../../state/graphStore";
 import type { GraphEdge, GraphNode, NodeType } from "../workspace/types";
 import {
@@ -427,8 +428,9 @@ export function GraphCanvas({
       <div className="graph-toolbar" role="toolbar" aria-label="Graph controls">
         {focusedClusterNode && (
           <>
-            <span className="graph-focus-pill mono">
-              Focus: {focusedClusterNode.name}
+            <span className="graph-focus-indicator mono">
+              <span className="graph-focus-dot" aria-hidden="true" />
+              <span>Focus: {focusedClusterNode.name}</span>
             </span>
             {onClearFocusCluster && (
               <button
@@ -455,19 +457,22 @@ export function GraphCanvas({
           )}
         <button
           type="button"
-          className="shell-button"
-          onClick={() => onZoomBy(1.18)}
-          aria-label="Zoom in"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className="shell-button"
+          className="shell-button graph-toolbar-icon-btn"
           onClick={() => onZoomBy(1 / 1.18)}
           aria-label="Zoom out"
         >
-          -
+          <MinusIcon size={14} />
+        </button>
+        <span className="graph-zoom-readout" aria-label="Zoom level">
+          {Math.round(camera.zoom * 100)}%
+        </span>
+        <button
+          type="button"
+          className="shell-button graph-toolbar-icon-btn"
+          onClick={() => onZoomBy(1.18)}
+          aria-label="Zoom in"
+        >
+          <PlusIcon size={14} />
         </button>
         <button type="button" className="shell-button" onClick={onResetCamera}>
           Reset view

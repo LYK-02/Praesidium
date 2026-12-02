@@ -72,7 +72,7 @@ const praesidiumEditorTheme = EditorView.theme(
       outline: "none",
     },
     ".cm-placeholder": {
-      color: "var(--muted)",
+      color: "var(--grey)",
     },
   },
   { dark: true },
